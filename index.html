@@ -62,12 +62,12 @@ mach:[['Hitachi 490','Ekskavatör (yükleme)'],['Volvo 480','Ekskavatör (yükle
 ['Volvo L150H','Loader'],['Hitachi 310V (yeni)','Loader'],['Hitachi 310V (eski)','Loader'],['Kawasaki 95Z','Loader'],['Kawasaki 90','Loader'],['Atlas Copco 580','Delici'],['Junjin 800E','Delici'],
 ...[1,2,3,4,5,6,7,8,9,10].map(i=>['Kamyon '+i,'Kamyon'])].map((m,i)=>({id:'m'+(i+1),name:m[0],grp:m[1]})),
 costs:['Personel (Maaş + SGK)','Akaryakıt (Mazot)','Elektrik','Patlayıcı Madde','Orman İşletme İzin Bedelleri','Devlet Hakkı, MTA ve Belediye Payı','Ruhsat Harcı','Danışmanlık ve ÇED','Yemekhane ve Sosyal','Atölye, Bakım ve Onarım','Genel İdare ve Diğer'].map((n,i)=>({id:'c'+(i+1),name:n}))};
-function load(){try{const d=JSON.parse(localStorage.getItem('ut_data'));if(d&&d.set){if(!d.set.mach)d.set.mach=JSON.parse(JSON.stringify(DEF.mach));if(!d.set.vardiya)d.set.vardiya=11;if(!d.set.pers)d.set.pers=[];if(!d.mesai)d.mesai={};if(!d.tatil)d.tatil={};if(!d.mesNot)d.mesNot={};if(!d.mesKN)d.mesKN={};return d}}catch(e){}const n={set:JSON.parse(JSON.stringify(DEF)),days:{},months:{},mesai:{},tatil:{},mesNot:{},mesKN:{}};n.set.pers=[];return n}
+function load(){try{const d=JSON.parse(localStorage.getItem('ut_data'));if(d&&d.set){if(!d.set.mach)d.set.mach=JSON.parse(JSON.stringify(DEF.mach));if(!d.set.vardiya)d.set.vardiya=11;if(!d.set.pers)d.set.pers=[];if(!d.mesai)d.mesai={};if(!d.tatil)d.tatil={};if(!d.mesNot)d.mesNot={};if(!d.mesKN)d.mesKN={};if(!d.mazot)d.mazot={};if(!d.set.mz)d.set.mz=[];return d}}catch(e){}const n={set:JSON.parse(JSON.stringify(DEF)),days:{},months:{},mesai:{},tatil:{},mesNot:{},mesKN:{},mazot:{}};n.set.pers=[];n.set.mz=[];return n}
 let D=load();
 const saveRaw=()=>{try{localStorage.setItem('ut_data',JSON.stringify(D))}catch(e){}};
 const save=()=>{saveRaw();markChanges();schedSync()};
 // ---------- EŞİTLEME (Google E-Tablo) ----------
-const COLL=['days','months','mesai','mesNot','mesKN','tatil'];
+const COLL=['days','months','mesai','mesNot','mesKN','tatil','mazot'];
 let SY=(()=>{try{return JSON.parse(localStorage.getItem('ut_sync'))||{}}catch(e){return{}}})();
 SY.ts=SY.ts||{};SY.snap=SY.snap||{};SY.pend=SY.pend||{};SY.last=SY.last||0;
 const saveSY=()=>{try{localStorage.setItem('ut_sync',JSON.stringify(SY))}catch(e){}};
@@ -131,9 +131,9 @@ const st=Math.ceil(labels.length/12);vals.forEach((v,i)=>{const h=v/mx*(H-pb-pt)
 
 const TABS=[['gun','Günlük'],['ay','Ay Özeti'],['mak','Makine'],['mes','Mesai'],['mal','Maliyet'],['kar','Karşılaştır'],['ayar','Ayarlar']];
 const V={};
-const TILES=[['gun','📝','Günlük Giriş'],['rap','📄','Günlük Rapor'],['ay','📊','Ay Özeti'],['mak','🚜','Makine'],['mes','👷','Mesai'],['mal','💰','Maliyet'],['kar','📈','Karşılaştır'],['ayar','⚙️','Ayarlar']];
+const TILES=[['gun','📝','Günlük Giriş'],['rap','📄','Günlük Rapor'],['ay','📊','Ay Özeti'],['mak','🚜','Makine'],['mz','⛽','Mazot'],['mes','👷','Mesai'],['mal','💰','Maliyet'],['kar','📈','Karşılaştır'],['ayar','⚙️','Ayarlar']];
 V.home=()=>{const t=new Date(),k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'),d=D.days[k],s=mstat(k.slice(0,7));
-app.innerHTML=`<div class="hsum">Bugün: ${d?'<b>'+nf(d.sefer)+' sefer</b> girildi':'<b>henüz giriş yok</b>'} · ${ayAd(k.slice(0,7))}: <b>${nf(s.sefer)}</b> sefer, <b>${nf(s.giren)}</b> t giren</div><div class="home">${TILES.map(x=>`<button class="tile" onclick="${x[0]==='rap'?"curDay=lastDay();":''}go('${x[0]}')"><i>${x[1]}</i>${x[2]}</button>`).join('')}</div>`};
+app.innerHTML=`<div class="hsum">Bugün: ${d?'<b>'+nf(d.sefer)+' sefer</b> girildi':'<b>henüz giriş yok</b>'} · ${ayAd(k.slice(0,7))}: <b>${nf(s.sefer)}</b> sefer, <b>${nf(s.giren)}</b> t giren</div><div class="home">${TILES.map(x=>`<button class="tile" onclick="${x[0]==='rap'?"curDay=lastDay();":''}go('${x[0]}')"><i>${x[1]}</i>${x[2]}</button>`).join('')}</div><div style="text-align:center;color:#94a3b8;font-size:12px;margin-top:14px">Sürüm 25</div>`};
 function lastDay(){const ks=Object.keys(D.days).sort();return ks.length?ks[ks.length-1]:curDay}
 function go(t){if(t!=='home'&&curTab==='home')history.pushState({t},'');curTab=t;const tl=TILES.find(x=>x[0]===t);$('#ht').textContent=t==='home'?'Üretim Takip':(tl?tl[2]:'Üretim Takip');$('#hb').style.display=t==='home'?'none':'inline-block';V[t]();window.scrollTo(0,0)}
 window.onpopstate=()=>{if(curTab!=='home')go('home')};
@@ -297,6 +297,44 @@ app.innerHTML=monthSel('mak')+`<h3>${ayAd(curMonth)} – Makine ve Duruş</h3>
 ${byCat(D.set.mach).map(([g,ms])=>`<tr style="background:#f1f5f9"><td colspan="6"><b>${esc(g)}</b></td></tr>`+rows.filter(r=>ms.includes(r.m)).map(r=>`<tr><td>${esc(r.m.name)}${r.notes.length?`<div class="mut">${esc(r.notes.join(' · '))}</div>`:''}</td><td>${r.c.c}</td><td style="${r.c.a?'color:#c62828;font-weight:700':''}">${r.c.a}</td><td>${r.c.b}</td><td>${r.c.y}</td><td>${r.av==null?'–':'%'+nf(r.av)}</td></tr>`).join('')).join('')}</table></div><p class="mut">Emre amade = (çalışan + yedekte) gün / kayıtlı gün.</p></div>
 <div class="card"><h3>Tesis duruşları</h3><table><tr><th>Gün</th><th>Saat</th><th>Sebep</th></tr>${dur.map(k=>`<tr><td>${k.slice(8)}.${k.slice(5,7)}</td><td>${nf(D.days[k].durus,1)}</td><td>${esc(D.days[k].durusN)}</td></tr>`).join('')||'<tr><td colspan="3">Duruş kaydı yok</td></tr>'}</table></div>`};
 
+// ---------- MAZOT ----------
+const MZG=['Ekskavatör','Loader','Kaya Delici','Damperli Kamyon','Diğer'];
+let curZDay=today(),zEdit=false;
+const zBad=(f,a)=>!!(a&&f.d&&(f.l/f.d>a*1.5||f.l/f.d<a*0.5)),zNum=v=>v==null||v===''?null:+v;
+function zFills(uid,upto){const out=[];Object.keys(D.mazot||{}).sort().forEach(k=>{if(upto&&k>upto)return;(D.mazot[k][uid]||[]).forEach((f,i)=>out.push({k,i,l:+f.l||0,s:zNum(f.s)}))});
+let prev=null;out.forEach(f=>{if(f.s!=null){if(prev!=null&&f.s>prev)f.d=f.s-prev;prev=f.s}});return out}
+function zAvg(u){const fs=zFills(u.id).filter(f=>f.d);const L=fs.reduce((s,f)=>s+f.l,0),Dd=fs.reduce((s,f)=>s+f.d,0);return fs.length>=3&&Dd?L/Dd:null}
+const zMul=u=>u.unit==='km'?100:1,zRU=u=>u.unit==='km'?'L/100 km':u.unit==='saat'?'L/sa':'',zSU=u=>u.unit==='km'?'km':u.unit==='saat'?'sa':'';
+function zMonth(ym){const U=D.set.mz||[],r={};let T=0,N=0;U.forEach(u=>{const a=zAvg(u),fs=zFills(u.id).filter(f=>f.k.startsWith(ym));const fd=fs.filter(f=>f.d);const L=fs.reduce((s,f)=>s+f.l,0),Ld=fd.reduce((s,f)=>s+f.l,0),Dd=fd.reduce((s,f)=>s+f.d,0);
+const fl=fd.filter(f=>zBad(f,a));r[u.id]={n:fs.length,L,Dd,avg:Dd?Ld/Dd:null,fl,fs};T+=L;N+=fs.length});return{r,T,N}}
+V.mz=()=>{D.mazot=D.mazot||{};D.set.mz=D.set.mz||[];const U=D.set.mz,k=curZDay,ym=k.slice(0,7),day=D.mazot[k]||{},s=mstat(ym),M=zMonth(ym);
+const G=MZG.map(g=>[g,U.filter(u=>(MZG.includes(u.grp)?u.grp:'Diğer')===g)]).filter(x=>x[1].length);
+const AV={};U.forEach(u=>AV[u.id]=zAvg(u));const all={};U.forEach(u=>all[u.id]=zFills(u.id));
+const info=(u,i)=>{const f=all[u.id].find(x=>x.k===k&&x.i===i);if(!f||!f.d)return'';const r=f.l/f.d*zMul(u),a=AV[u.id],bad=zBad(f,a);return `<span style="color:${bad?'#c62828':'#1a7f37'};font-weight:${bad?700:400}">${nf(f.d)} ${zSU(u)} · ${nf(r,1)} ${zRU(u)}${bad?' ⚠':''}</span>`};
+const last=u=>{const f=all[u.id].filter(x=>x.k<k&&x.s!=null).pop();return f?`son: ${nf(f.s)} (${f.k.slice(8)}.${f.k.slice(5,7)})`:''};
+const row=(u,f,i)=>`<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><input inputmode="decimal" placeholder="Litre" data-zu="${u.id}" data-zi="${i}" data-zf="l" value="${f&&f.l!=null?f.l:''}" style="width:90px">${u.unit?`<input inputmode="decimal" placeholder="${u.unit==='km'?'KM':'Saat'}" data-zu="${u.id}" data-zi="${i}" data-zf="s" value="${f&&f.s!=null?f.s:''}" style="width:110px">`:''}<span class="mut" style="font-size:12px">${f?info(u,i):''}</span></div>`;
+const ent=G.map(([g,us])=>`<div class="mut" style="margin-top:12px;font-weight:700">${esc(g)}</div>`+us.map(u=>{const fs=day[u.id]||[];return `<div style="border-bottom:1px solid #eef0f3;padding:6px 0"><div style="display:flex;justify-content:space-between"><b style="font-size:14px">${esc(u.name)}</b><span class="mut" style="font-size:12px">${last(u)}</span></div>${fs.map((f,i)=>row(u,f,i)).join('')}${row(u,null,fs.length)}</div>`}).join('')).join('');
+const tl=(s.cik?M.T/s.cik:0),tg=(s.giren?M.T/s.giren:0);
+const sum=G.map(([g,us])=>{const rs=us.filter(u=>M.r[u.id].n);if(!rs.length)return'';return `<tr style="background:#f1f5f9"><td colspan="6"><b>${esc(g)}</b></td></tr>`+rs.map(u=>{const x=M.r[u.id];return `<tr><td>${esc(u.name)}</td><td>${x.n}</td><td>${nf(x.L)}</td><td>${x.Dd?nf(x.Dd)+' '+zSU(u):'–'}</td><td>${x.avg?nf(x.avg*zMul(u),1)+' '+zRU(u):'–'}</td><td style="${x.fl.length?'color:#c62828;font-weight:700':''}">${x.fl.length||''}</td></tr>`}).join('')}).join('');
+const fl=[];U.forEach(u=>M.r[u.id].fl.forEach(f=>fl.push([f.k,u,f])));fl.sort((a,b)=>a[0]<b[0]?1:-1);
+const ed=zEdit?`<div class="card"><h3>Araç listesi</h3>${U.map((u,i)=>`<div style="display:flex;gap:6px;margin:5px 0;align-items:center;flex-wrap:wrap"><input data-zn="${i}" value="${esc(u.name)}" style="min-width:0;flex:1 1 140px"><select data-zg="${i}" style="width:140px">${MZG.map(g=>`<option ${g===u.grp?'selected':''}>${g}</option>`).join('')}</select><select data-zs="${i}" style="width:90px">${[['saat','Saat'],['km','KM'],['','Sayaç yok']].map(o=>`<option value="${o[0]}" ${o[0]===(u.unit||'')?'selected':''}>${o[1]}</option>`).join('')}</select><button class="b g s" onclick="zMove(${i},-1)" ${i?'':'disabled'}>▲</button><button class="b g s" onclick="zMove(${i},1)" ${i<U.length-1?'':'disabled'}>▼</button><button class="b r s" onclick="zDel(${i})">✕</button></div>`).join('')}<button class="b g s" onclick="zAdd()">+ Araç ekle</button> <button class="b s" onclick="zEdit=false;go('mz')">Bitti</button></div>`:'';
+app.innerHTML=`<div class="card noprint"><div class="row"><label style="margin:0">Gün<input type="date" id="z_d" value="${k}"></label><div style="align-self:end"><button class="b g s" onclick="zEdit=!zEdit;go('mz')">Araç listesi</button> <button class="b g s" onclick="window.print()">Yazdır / PDF</button></div></div></div>${ed}
+<div class="kpis"><div class="kpi"><small>${ayAd(ym)} toplam</small><b>${nf(M.T)} L</b></div><div class="kpi"><small>Dolum sayısı</small><b>${M.N}</b></div><div class="kpi"><small>Ton başına (kantar)</small><b>${tl?nf(tl,2)+' L/t':'–'}</b></div><div class="kpi"><small>Ton başına (giren)</small><b>${tg?nf(tg,2)+' L/t':'–'}</b></div></div>
+<div class="card noprint"><h3>Mazot girişi – ${k.slice(8)}.${k.slice(5,7)}.${k.slice(0,4)}</h3>${U.length?ent:'<p>Önce "Araç listesi"nden araç ekle.</p>'}<p class="mut">Litre ve sayaç (saat/km) yaz; aynı gün ikinci dolum için alttaki boş satırı kullan. Tüketim, bir önceki dolumdan beri geçen saat/km'ye göre hesaplanır. Aracın kendi ortalamasının 1,5 katından fazla ya da yarısından az çıkan dolumlar ⚠ ile işaretlenir.</p></div>
+<div class="card"><h3>${ayAd(ym)} – araç bazında</h3><div class="scroll"><table><tr><th>Araç</th><th>Dolum</th><th>Litre</th><th>Çalışma</th><th>Ortalama</th><th>⚠</th></tr>${sum||'<tr><td colspan="6">Bu ay kayıt yok</td></tr>'}<tr style="font-weight:700;border-top:2px solid #1d2430"><td>Toplam</td><td>${M.N}</td><td>${nf(M.T)}</td><td colspan="3"></td></tr></table></div></div>
+${fl.length?`<div class="card"><h3>⚠ Sapan dolumlar</h3><table><tr><th>Gün</th><th>Araç</th><th>Litre</th><th>Çalışma</th><th>Tüketim</th><th>Ortalama</th></tr>${fl.map(([d,u,f])=>`<tr><td>${d.slice(8)}.${d.slice(5,7)}</td><td>${esc(u.name)}</td><td>${nf(f.l)}</td><td>${nf(f.d)} ${zSU(u)}</td><td style="color:#c62828;font-weight:700">${nf(f.l/f.d*zMul(u),1)} ${f.l/f.d>AV[u.id]?'▲':'▼'}</td><td>${nf(AV[u.id]*zMul(u),1)} ${zRU(u)}</td></tr>`).join('')}</table><p class="mut"><b>Yüksek tüketim:</b> verilen mazot çalışmaya göre fazla (kaçak, eksik yazılan saat/km ya da arıza). <b>Düşük tüketim:</b> arada yazılmamış bir dolum ya da yanlış sayaç.</p></div>`:''}`;
+$('#z_d').onchange=e=>{curZDay=e.target.value||curZDay;go('mz')};
+app.querySelectorAll('[data-zu]').forEach(inp=>inp.onchange=()=>{const u=inp.dataset.zu,i=+inp.dataset.zi,f=inp.dataset.zf,v=inp.value.trim().replace(',','.');
+const dd=D.mazot[k]=D.mazot[k]||{},a=dd[u]=dd[u]||[];while(a.length<=i)a.push({});a[i][f]=v===''?null:+v;
+for(let j=a.length-1;j>=0;j--)if(a[j].l==null&&a[j].s==null)a.splice(j,1);if(!a.length)delete dd[u];if(!Object.keys(dd).length)delete D.mazot[k];
+save();const y=window.scrollY;go('mz');window.scrollTo(0,y)});
+app.querySelectorAll('[data-zn]').forEach(i=>i.onchange=()=>{U[+i.dataset.zn].name=i.value;save()});
+app.querySelectorAll('[data-zg]').forEach(i=>i.onchange=()=>{U[+i.dataset.zg].grp=i.value;save();go('mz')});
+app.querySelectorAll('[data-zs]').forEach(i=>i.onchange=()=>{U[+i.dataset.zs].unit=i.value;save();go('mz')})};
+function zAdd(){D.set.mz=D.set.mz||[];D.set.mz.push({id:'z'+Date.now().toString(36),name:'Yeni araç',grp:'Diğer',unit:'saat'});save();go('mz')}
+function zMove(i,d){const a=D.set.mz,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();const y=window.scrollY;go('mz');window.scrollTo(0,y)}
+async function zDel(i){const u=D.set.mz[i];if(!await ask('<b>'+esc(u.name)+'</b> listeden silinsin mi? Eski mazot kayıtları raporda görünmez olur.','Sil'))return;D.set.mz.splice(i,1);save();go('mz')}
+
 // ---------- MESAİ ----------
 let curMDay=today();
 const isPaz=k=>new Date(k+'T12:00').getDay()===0,GUNK=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
@@ -407,8 +445,8 @@ const first=SY.url!==u;SY.url=u;SY.token=t;if(first){SY.last=0;SY.ts={};SY.snap=
 SY.err='';saveSY();$('#sy_m').textContent='Eşitleniyor...';await doSync();go('ayar')};
 if($('#sy_x'))$('#sy_x').onclick=async()=>{if(await ask('Eşitleme kapatılsın mı? Bu cihazdaki veriler silinmez.','Kapat')){SY={ts:{},snap:{},pend:{},last:0};saveSY();sst('○ Bağlı değil','#94a3b8');go('ayar')}};
 $('#a_exp').onclick=()=>dl(JSON.stringify(D,null,1),'uretim_yedek_'+today()+'.json','application/json');
-$('#a_imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const x=JSON.parse(r.result);if(!x.set||(!x.days&&!x.mesai))throw 0;
-if(await ask('Yedekteki kayıtlar mevcut verinin üstüne eklensin mi? Aynı gün/ay varsa yedekteki geçerli olur.','Ekle')){Object.assign(D.days,x.days||{});Object.assign(D.months,x.months||{});Object.assign(D.mesai,x.mesai||{});Object.assign(D.tatil,x.tatil||{});Object.assign(D.mesNot,x.mesNot||{});Object.assign(D.mesKN,x.mesKN||{});(x.set.pers||[]).forEach(p=>{const e=D.set.pers.find(q=>q.id===p.id);if(e)Object.assign(e,p);else D.set.pers.push(p)});save();go(x.mesai?'mes':'kar')}}catch(err){ask('Dosya okunamadı.',null)}};r.readAsText(f)};
+$('#a_imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const x=JSON.parse(r.result);if(!x.set||(!x.days&&!x.mesai&&!x.mazot))throw 0;
+if(await ask('Yedekteki kayıtlar mevcut verinin üstüne eklensin mi? Aynı gün/ay varsa yedekteki geçerli olur.','Ekle')){Object.assign(D.days,x.days||{});Object.assign(D.months,x.months||{});Object.assign(D.mesai,x.mesai||{});Object.assign(D.tatil,x.tatil||{});Object.assign(D.mesNot,x.mesNot||{});Object.assign(D.mesKN,x.mesKN||{});D.mazot=D.mazot||{};Object.assign(D.mazot,x.mazot||{});D.set.mz=D.set.mz||[];(x.set.mz||[]).forEach(u=>{const e=D.set.mz.find(q=>q.id===u.id);if(e)Object.assign(e,u);else D.set.mz.push(u)});(x.set.pers||[]).forEach(p=>{const e=D.set.pers.find(q=>q.id===p.id);if(e)Object.assign(e,p);else D.set.pers.push(p)});save();go(x.mazot?'mz':x.mesai?'mes':'kar')}}catch(err){ask('Dosya okunamadı.',null)}};r.readAsText(f)};
 $('#a_csv').onclick=()=>{const P=D.set.prods,rows=[['Tarih','Sefer','Giren (ton)',...P.map(p=>p.name),'Duruş (saat)','Duruş sebebi','Arızalı makineler','Not']];
 Object.keys(D.days).sort().forEach(k=>{const x=D.days[k];rows.push([k,x.sefer||0,(x.sefer||0)*D.set.ton,...P.map(p=>String((x.out||{})[p.id]||0).replace('.',',')),String(x.durus||0).replace('.',','),(x.durusN||'').replace(/;/g,','),D.set.mach.filter(m=>(x.mk||{})[m.id]==='a').map(m=>m.name).join(', '),(x.note||'').replace(/;/g,',')])});
 dl('﻿'+rows.map(r=>r.join(';')).join('\r\n'),'uretim_'+today()+'.csv','text/csv')}};
@@ -420,7 +458,7 @@ async function delItem(k,i){readSet();const nm=D.set[ARR[k]][i].name||'Bu satır
 function dl(txt,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;a.click()}
 
 go('home');if(SY.url)doSync();else sst('○ Bağlı değil','#94a3b8');
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const had=!!navigator.serviceWorker.controller;let rl=0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=1;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{})}
 </script>
 </body>
 </html>
