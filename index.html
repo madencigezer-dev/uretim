@@ -133,7 +133,7 @@ const TABS=[['gun','Günlük'],['ay','Ay Özeti'],['mak','Makine'],['mes','Mesai
 const V={};
 const TILES=[['gun','📝','Günlük Giriş'],['rap','📄','Günlük Rapor'],['ay','📊','Ay Özeti'],['mak','🚜','Makine'],['mz','⛽','Mazot'],['mes','👷','Mesai'],['mal','💰','Maliyet'],['kar','📈','Karşılaştır'],['ayar','⚙️','Ayarlar']];
 V.home=()=>{const t=new Date(),k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'),d=D.days[k],s=mstat(k.slice(0,7));
-app.innerHTML=`<div class="hsum">Bugün: ${d?'<b>'+nf(d.sefer)+' sefer</b> girildi':'<b>henüz giriş yok</b>'} · ${ayAd(k.slice(0,7))}: <b>${nf(s.sefer)}</b> sefer, <b>${nf(s.giren)}</b> t giren</div><div class="home">${TILES.map(x=>`<button class="tile" onclick="${x[0]==='rap'?"curDay=lastDay();":''}go('${x[0]}')"><i>${x[1]}</i>${x[2]}</button>`).join('')}</div><div style="text-align:center;color:#94a3b8;font-size:12px;margin-top:14px">Sürüm 25</div>`};
+app.innerHTML=`<div class="hsum">Bugün: ${d?'<b>'+nf(d.sefer)+' sefer</b> girildi':'<b>henüz giriş yok</b>'} · ${ayAd(k.slice(0,7))}: <b>${nf(s.sefer)}</b> sefer, <b>${nf(s.giren)}</b> t giren</div><div class="home">${TILES.map(x=>`<button class="tile" onclick="${x[0]==='rap'?"curDay=lastDay();":''}go('${x[0]}')"><i>${x[1]}</i>${x[2]}</button>`).join('')}</div><div style="text-align:center;color:#94a3b8;font-size:12px;margin-top:14px">Sürüm 26</div>`};
 function lastDay(){const ks=Object.keys(D.days).sort();return ks.length?ks[ks.length-1]:curDay}
 function go(t){if(t!=='home'&&curTab==='home')history.pushState({t},'');curTab=t;const tl=TILES.find(x=>x[0]===t);$('#ht').textContent=t==='home'?'Üretim Takip':(tl?tl[2]:'Üretim Takip');$('#hb').style.display=t==='home'?'none':'inline-block';V[t]();window.scrollTo(0,0)}
 window.onpopstate=()=>{if(curTab!=='home')go('home')};
@@ -318,7 +318,7 @@ const tl=(s.cik?M.T/s.cik:0),tg=(s.giren?M.T/s.giren:0);
 const sum=G.map(([g,us])=>{const rs=us.filter(u=>M.r[u.id].n);if(!rs.length)return'';return `<tr style="background:#f1f5f9"><td colspan="6"><b>${esc(g)}</b></td></tr>`+rs.map(u=>{const x=M.r[u.id];return `<tr><td>${esc(u.name)}</td><td>${x.n}</td><td>${nf(x.L)}</td><td>${x.Dd?nf(x.Dd)+' '+zSU(u):'–'}</td><td>${x.avg?nf(x.avg*zMul(u),1)+' '+zRU(u):'–'}</td><td style="${x.fl.length?'color:#c62828;font-weight:700':''}">${x.fl.length||''}</td></tr>`}).join('')}).join('');
 const fl=[];U.forEach(u=>M.r[u.id].fl.forEach(f=>fl.push([f.k,u,f])));fl.sort((a,b)=>a[0]<b[0]?1:-1);
 const ed=zEdit?`<div class="card"><h3>Araç listesi</h3>${U.map((u,i)=>`<div style="display:flex;gap:6px;margin:5px 0;align-items:center;flex-wrap:wrap"><input data-zn="${i}" value="${esc(u.name)}" style="min-width:0;flex:1 1 140px"><select data-zg="${i}" style="width:140px">${MZG.map(g=>`<option ${g===u.grp?'selected':''}>${g}</option>`).join('')}</select><select data-zs="${i}" style="width:90px">${[['saat','Saat'],['km','KM'],['','Sayaç yok']].map(o=>`<option value="${o[0]}" ${o[0]===(u.unit||'')?'selected':''}>${o[1]}</option>`).join('')}</select><button class="b g s" onclick="zMove(${i},-1)" ${i?'':'disabled'}>▲</button><button class="b g s" onclick="zMove(${i},1)" ${i<U.length-1?'':'disabled'}>▼</button><button class="b r s" onclick="zDel(${i})">✕</button></div>`).join('')}<button class="b g s" onclick="zAdd()">+ Araç ekle</button> <button class="b s" onclick="zEdit=false;go('mz')">Bitti</button></div>`:'';
-app.innerHTML=`<div class="card noprint"><div class="row"><label style="margin:0">Gün<input type="date" id="z_d" value="${k}"></label><div style="align-self:end"><button class="b g s" onclick="zEdit=!zEdit;go('mz')">Araç listesi</button> <button class="b g s" onclick="window.print()">Yazdır / PDF</button></div></div></div>${ed}
+app.innerHTML=`<div class="card noprint"><div class="row"><label style="margin:0">Gün<input type="date" id="z_d" value="${k}"></label><div style="align-self:end"><button class="b g s" onclick="zEdit=!zEdit;go('mz')">Araç listesi</button> <button class="b g s" onclick="window.print()">Yazdır / PDF</button> <button class="b s" onclick="pdfIndir(cvPdf(mazotCanvas(curZDay.slice(0,7)),'Mazot_'+curZDay.slice(0,7)+'.pdf'))">PDF indir</button> <button class="b s" onclick="pdfGonder(cvPdf(mazotCanvas(curZDay.slice(0,7)),'Mazot_'+curZDay.slice(0,7)+'.pdf'),'Mazot raporu')">PDF paylaş</button></div></div></div>${ed}
 <div class="kpis"><div class="kpi"><small>${ayAd(ym)} toplam</small><b>${nf(M.T)} L</b></div><div class="kpi"><small>Dolum sayısı</small><b>${M.N}</b></div><div class="kpi"><small>Ton başına (kantar)</small><b>${tl?nf(tl,2)+' L/t':'–'}</b></div><div class="kpi"><small>Ton başına (giren)</small><b>${tg?nf(tg,2)+' L/t':'–'}</b></div></div>
 <div class="card noprint"><h3>Mazot girişi – ${k.slice(8)}.${k.slice(5,7)}.${k.slice(0,4)}</h3>${U.length?ent:'<p>Önce "Araç listesi"nden araç ekle.</p>'}<p class="mut">Litre ve sayaç (saat/km) yaz; aynı gün ikinci dolum için alttaki boş satırı kullan. Tüketim, bir önceki dolumdan beri geçen saat/km'ye göre hesaplanır. Aracın kendi ortalamasının 1,5 katından fazla ya da yarısından az çıkan dolumlar ⚠ ile işaretlenir.</p></div>
 <div class="card"><h3>${ayAd(ym)} – araç bazında</h3><div class="scroll"><table><tr><th>Araç</th><th>Dolum</th><th>Litre</th><th>Çalışma</th><th>Ortalama</th><th>⚠</th></tr>${sum||'<tr><td colspan="6">Bu ay kayıt yok</td></tr>'}<tr style="font-weight:700;border-top:2px solid #1d2430"><td>Toplam</td><td>${M.N}</td><td>${nf(M.T)}</td><td colspan="3"></td></tr></table></div></div>
@@ -331,6 +331,34 @@ save();const y=window.scrollY;go('mz');window.scrollTo(0,y)});
 app.querySelectorAll('[data-zn]').forEach(i=>i.onchange=()=>{U[+i.dataset.zn].name=i.value;save()});
 app.querySelectorAll('[data-zg]').forEach(i=>i.onchange=()=>{U[+i.dataset.zg].grp=i.value;save();go('mz')});
 app.querySelectorAll('[data-zs]').forEach(i=>i.onchange=()=>{U[+i.dataset.zs].unit=i.value;save();go('mz')})};
+function mazotCanvas(ym){const U=D.set.mz||[],M=zMonth(ym),s=mstat(ym),AV={};U.forEach(u=>AV[u.id]=zAvg(u));
+const G=MZG.map(g=>[g,U.filter(u=>(MZG.includes(u.grp)?u.grp:'Diğer')===g&&M.r[u.id].n)]).filter(x=>x[1].length);
+const fl=[];U.forEach(u=>M.r[u.id].fl.forEach(f=>fl.push([f.k,u,f])));fl.sort((a,b)=>a[0]<b[0]?-1:1);
+const ks=Object.keys(D.mazot||{}).filter(k=>k.startsWith(ym)).sort(),rng=ks.length?ks[0].slice(8)+'.'+ks[0].slice(5,7)+' – '+ks[ks.length-1].slice(8)+'.'+ks[ks.length-1].slice(5,7):'';
+const pages=[];const W=1754,H=1240;let cv,c,y;
+const F=(sz,b)=>c.font=(b?'bold ':'')+sz+'px Arial, sans-serif',T=(t,x,yy,al,col)=>{c.textAlign=al||'left';c.fillStyle=col||'#1d2430';c.fillText(t,x,yy);c.textAlign='left'};
+const newPage=(sub)=>{cv=document.createElement('canvas');cv.width=W;cv.height=H;c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle='#1d2430';c.fillRect(0,0,W,64);F(28,1);T('AYTAŞ – Mazot Raporu',60,42,0,'#fff');T(ayAd(ym)+(rng?'  ('+rng+')':''),W-60,42,'right','#fff');pages.push(cv);F(18);T('Üretim Takip – '+new Date().toLocaleString('tr-TR')+(sub?'  ·  '+sub:''),60,H-30,0,'#6b7280')};
+newPage();
+const tl=s.cik?M.T/s.cik:0,tg=s.giren?M.T/s.giren:0,kp=[['Toplam mazot',nf(M.T)+' L'],['Dolum sayısı',String(M.N)],['Ton başına (kantar)',tl?nf(tl,2)+' L/t':'–'],['Ton başına (giren)',tg?nf(tg,2)+' L/t':'–'],['Sapan dolum',String(fl.length)]];
+kp.forEach((k,i)=>{const x=60+i*330;c.fillStyle='#fff7ed';c.fillRect(x,90,310,80);c.strokeStyle='#fed7aa';c.strokeRect(x,90,310,80);F(18);T(k[0],x+16,120,0,'#6b7280');F(30,1);T(k[1],x+16,158)});
+// sol: araç tablosu
+const L=60,R=960,cols=[['Araç',L,0],['Dolum',L+420,1],['Litre',L+540,1],['Çalışma',L+700,1],['Ortalama',R-40,1],['⚠',R,1]];
+y=215;F(24,1);T('Araç bazında',L,y,0,'#c2410c');c.fillStyle='#c2410c';c.fillRect(L,y+10,R-L,3);y+=44;
+F(17,1);cols.forEach(([t,x,a])=>T(t,x,y,a?'right':'left','#6b7280'));y+=10;c.fillStyle='#1d2430';c.fillRect(L,y,R-L,2);y+=28;
+const nrow=G.reduce((s,g)=>s+g[1].length+1,0),rh=Math.max(22,Math.min(34,(H-y-110)/Math.max(nrow+1,1))),fs=Math.max(14,Math.min(19,rh-9));
+G.forEach(([g,us])=>{c.fillStyle='#f1f5f9';c.fillRect(L,y-rh+8,R-L,rh);F(fs,1);T(g,L+6,y);y+=rh;us.forEach(u=>{const x=M.r[u.id];F(fs);
+[u.name,String(x.n),nf(x.L),x.Dd?nf(x.Dd)+' '+zSU(u):'–',x.avg?nf(x.avg*zMul(u),1)+' '+zRU(u):'–',x.fl.length?String(x.fl.length):''].forEach((v,i)=>T(v,cols[i][1]+(i?0:14),y,cols[i][2]?'right':'left',i===5?'#c62828':'#1d2430'));y+=rh})});
+c.fillStyle='#1d2430';c.fillRect(L,y-rh+8,R-L,2);F(fs+1,1);T('Toplam',L+6,y+4);T(String(M.N),cols[1][1],y+4,'right');T(nf(M.T),cols[2][1],y+4,'right');
+// sağ: sapan dolumlar
+const L2=1010,R2=W-60,c2=[['Gün',L2,0],['Araç',L2+80,0],['Litre',L2+380,1],['Çalışma',L2+500,1],['Tüketim',L2+610,1],['Ort.',R2,1]];
+let y2=215,pi=0;const head2=(t)=>{F(24,1);T(t,L2,y2,0,'#c2410c');c.fillStyle='#c2410c';c.fillRect(L2,y2+10,R2-L2,3);y2+=44;F(17,1);c2.forEach(([t,x,a])=>T(t,x,y2,a?'right':'left','#6b7280'));y2+=10;c.fillStyle='#1d2430';c.fillRect(L2,y2,R2-L2,2);y2+=26};
+head2('Sapan dolumlar');
+if(!fl.length){F(18);T('Sapma yok.',L2,y2)}
+fl.forEach(([d,u,f])=>{if(y2>H-120){newPage('devam');y2=110;head2('Sapan dolumlar (devam)')}const r=f.l/f.d*zMul(u),up=f.l/f.d>AV[u.id];F(16);
+let nm=u.name;while(c.measureText(nm).width>285)nm=nm.slice(0,-1);
+[d.slice(8)+'.'+d.slice(5,7),nm,nf(f.l),nf(f.d)+' '+zSU(u),nf(r,1)+(up?' ▲':' ▼'),nf(AV[u.id]*zMul(u),1)].forEach((v,i)=>T(v,c2[i][1],y2,c2[i][2]?'right':'left',i===4?'#c62828':'#1d2430'));y2+=24});
+c=pages[0].getContext('2d');F(15);T('▲ yüksek: verilen mazot çalışmaya göre fazla  ·  ▼ düşük: arada yazılmamış dolum ya da yanlış sayaç  ·  Ort.: aracın kendi ortalaması (L/sa, kamyonda L/100 km)',L,H-62,0,'#6b7280');
+return pages}
 function zAdd(){D.set.mz=D.set.mz||[];D.set.mz.push({id:'z'+Date.now().toString(36),name:'Yeni araç',grp:'Diğer',unit:'saat'});save();go('mz')}
 function zMove(i,d){const a=D.set.mz,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();const y=window.scrollY;go('mz');window.scrollTo(0,y)}
 async function zDel(i){const u=D.set.mz[i];if(!await ask('<b>'+esc(u.name)+'</b> listeden silinsin mi? Eski mazot kayıtları raporda görünmez olur.','Sil'))return;D.set.mz.splice(i,1);save();go('mz')}
