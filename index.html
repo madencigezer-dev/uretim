@@ -341,7 +341,8 @@ dl('﻿'+rows.map(r=>r.join(';')).join('\r\n'),'Mesai_'+ym+'.csv','text/csv')}};
 function mesaiCanvas(k){const ym=k.slice(0,7),n=+k.slice(8),P=D.set.pers,st=mesStat(ym,k),W=1754,H=1240,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
 c.fillStyle='#fff';c.fillRect(0,0,W,H);const F=(z,b)=>c.font=(b?'bold ':'')+z+'px Arial, sans-serif';const T=(t,x,y,al,col)=>{c.textAlign=al||'left';c.fillStyle=col||'#1d2430';c.fillText(t,x,y);c.textAlign='left'};
 c.fillStyle='#1d2430';c.fillRect(0,0,W,58);F(26,1);T('AYTAŞ MADENCİLİK – GÜNLÜK MESAİ ÇİZELGESİ',40,38,0,'#fff');T(ayAd(ym)+'  (1 – '+n+')',W-40,38,'right','#fff');
-const L=40,nameW=250,sumW=78,dw=Math.min(40,(W-2*L-34-nameW-3*sumW)/n),xs=L+34+nameW,top=80,rh=Math.min(34,(H-top-70-(notList(ym,k).length?60:0))/(P.length+3)),fz=Math.max(11,Math.min(16,rh-12));
+const L=40;let NL=[];{const ns=notList(ym,k).map(([x,n,t])=>x.slice(8)+'. '+(n?n.split(' ')[0]+' '+(n.split(' ')[1]||'').slice(0,1)+'.: ':'')+t);if(ns.length){F(14);NL=[''];let ln=0;ns.forEach(t=>{const tt=(NL[ln]?'   ·   ':'')+t;if(c.measureText(NL[ln]+tt).width>W-2*L-(ln?20:190)){if(ln>=13){if(!NL[ln].endsWith('…'))NL[ln]+='  …';return}ln++;NL[ln]=t}else NL[ln]+=tt})}}
+const NH=NL.length?NL.length*20+24:0,nameW=250,sumW=78,dw=Math.min(40,(W-2*L-34-nameW-3*sumW)/n),xs=L+34+nameW,top=80,rh=Math.min(34,(H-top-70-NH)/(P.length+3)),fz=Math.max(11,Math.min(16,rh-12));
 for(let d=1;d<=n;d++){const kk=ym+'-'+p2(d);if(isTatil(kk)){c.fillStyle='#fde7d4';c.fillRect(xs+(d-1)*dw,top,dw,rh*(P.length+3))}}
 F(fz,1);let y=top+rh*0.7;T('#',L,y+rh*0.5);T('Adı Soyadı',L+34,y+rh*0.5);
 for(let d=1;d<=n;d++){const kk=ym+'-'+p2(d),x=xs+(d-1)*dw+dw/2;T(String(d),x,y,'center');F(fz-2);T(GUNK[new Date(kk+'T12:00').getDay()],x,y+rh*0.85,'center','#6b7280');F(fz,1)}
@@ -354,8 +355,7 @@ y+=rh*P.length;c.fillStyle='#1d2430';c.fillRect(L,y,W-2*L,2);const yy=y+rh*0.7;F
 for(let d=1;d<=n;d++){const m=D.mesai[ym+'-'+p2(d)];if(!m)continue;let t=0;P.forEach(p=>t+=m[p.id]||0);T(nf(t),xs+(d-1)*dw+dw/2,yy,'center')}
 [st.N,st.TT,st.N+st.TT].forEach((v,j)=>T(nf(v),sx+sumW*(j+.5),yy,'center'));
 c.strokeStyle='#d1d5db';c.lineWidth=1;for(let d=0;d<=n;d++){c.beginPath();c.moveTo(xs+d*dw,top);c.lineTo(xs+d*dw,y+rh);c.stroke()}for(let j=0;j<=3;j++){c.beginPath();c.moveTo(sx+j*sumW,top);c.lineTo(sx+j*sumW,y+rh);c.stroke()}
-F(16);{const ns=notList(ym,k).map(([x,n,t])=>x.slice(8)+'. '+(n?n.split(' ')[0]+' '+(n.split(' ')[1]||'').slice(0,1)+'.: ':'')+t);if(ns.length){F(14);let lines=[''],ln=0;ns.forEach(t=>{const tt=(lines[ln]?'   ·   ':'')+t;if(c.measureText(lines[ln]+tt).width>W-2*L-20){if(ln>=1){lines[ln]+='  …';return}ln++;lines[ln]=t}else lines[ln]+=tt});
-T('● Mesai açıklamaları:',L,H-92,0,'#c2410c');lines.forEach((t,i)=>T(t,i?L:L+170,H-92+i*20));F(16)}}
+if(NL.length){const y0=H-52-NL.length*20;F(14,1);T('● Mesai açıklamaları:',L,y0,0,'#c2410c');F(14);NL.forEach((t,i)=>T(t,i?L:L+170,y0+i*20));F(16)}F(16);
 T('Turuncu sütunlar: Pazar / resmi tatil.   Üretim Takip – '+new Date().toLocaleString('tr-TR'),L,H-28,0,'#6b7280');return cv}
 
 // ---------- MALİYET ----------
