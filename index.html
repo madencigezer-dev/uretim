@@ -133,9 +133,9 @@ const TABS=[['gun','Günlük'],['ay','Ay Özeti'],['mak','Makine'],['mes','Mesai
 const V={};
 const TILES=[['gun','📝','Günlük Giriş'],['rap','📄','Günlük Rapor'],['ay','📊','Ay Özeti'],['mak','🚜','Makine'],['mz','⛽','Mazot'],['mes','👷','Mesai'],['mal','💰','Maliyet'],['kar','📈','Karşılaştır'],['ayar','⚙️','Ayarlar']];
 V.home=()=>{const t=new Date(),k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'),d=D.days[k],s=mstat(k.slice(0,7));
-app.innerHTML=`<div class="hsum">Bugün: ${d?'<b>'+nf(d.sefer)+' sefer</b> girildi':'<b>henüz giriş yok</b>'} · ${ayAd(k.slice(0,7))}: <b>${nf(s.sefer)}</b> sefer, <b>${nf(s.giren)}</b> t giren</div><div class="home">${TILES.map(x=>`<button class="tile" onclick="${x[0]==='rap'?"curDay=lastDay();":''}go('${x[0]}')"><i>${x[1]}</i>${x[2]}</button>`).join('')}</div><div style="text-align:center;color:#94a3b8;font-size:12px;margin-top:14px">Sürüm 26</div>`};
+app.innerHTML=`<div class="hsum">Bugün: ${d?'<b>'+nf(d.sefer)+' sefer</b> girildi':'<b>henüz giriş yok</b>'} · ${ayAd(k.slice(0,7))}: <b>${nf(s.sefer)}</b> sefer, <b>${nf(s.giren)}</b> t giren</div><div class="home">${TILES.map(x=>`<button class="tile" onclick="${x[0]==='rap'?"curDay=lastDay();":''}go('${x[0]}')"><i>${x[1]}</i>${x[2]}</button>`).join('')}</div><div style="text-align:center;color:#94a3b8;font-size:12px;margin-top:14px">Sürüm 27</div>`};
 function lastDay(){const ks=Object.keys(D.days).sort();return ks.length?ks[ks.length-1]:curDay}
-function go(t){if(t!=='home'&&curTab==='home')history.pushState({t},'');curTab=t;const tl=TILES.find(x=>x[0]===t);$('#ht').textContent=t==='home'?'Üretim Takip':(tl?tl[2]:'Üretim Takip');$('#hb').style.display=t==='home'?'none':'inline-block';V[t]();window.scrollTo(0,0)}
+function go(t){if(t!=='home'&&curTab==='home')history.pushState({t},'');curTab=t;const tl=TILES.find(x=>x[0]===t);$('#ht').textContent=t==='home'?'Üretim Takip':(tl?tl[2]:'Üretim Takip');$('#hb').style.display=t==='home'?'none':'inline-block';V[t]();if(PDFT[t])pdfBar(t);window.scrollTo(0,0)}
 window.onpopstate=()=>{if(curTab!=='home')go('home')};
 const monthSel=fn=>`<div class="card noprint"><div class="row"><label style="margin:0">Ay<input type="month" id="msel" value="${curMonth}" onchange="curMonth=this.value||curMonth;go('${fn}')"></label><div style="align-self:end"><button class="b g" onclick="window.print()">Yazdır / PDF</button></div></div></div>`;
 
@@ -297,6 +297,34 @@ app.innerHTML=monthSel('mak')+`<h3>${ayAd(curMonth)} – Makine ve Duruş</h3>
 ${byCat(D.set.mach).map(([g,ms])=>`<tr style="background:#f1f5f9"><td colspan="6"><b>${esc(g)}</b></td></tr>`+rows.filter(r=>ms.includes(r.m)).map(r=>`<tr><td>${esc(r.m.name)}${r.notes.length?`<div class="mut">${esc(r.notes.join(' · '))}</div>`:''}</td><td>${r.c.c}</td><td style="${r.c.a?'color:#c62828;font-weight:700':''}">${r.c.a}</td><td>${r.c.b}</td><td>${r.c.y}</td><td>${r.av==null?'–':'%'+nf(r.av)}</td></tr>`).join('')).join('')}</table></div><p class="mut">Emre amade = (çalışan + yedekte) gün / kayıtlı gün.</p></div>
 <div class="card"><h3>Tesis duruşları</h3><table><tr><th>Gün</th><th>Saat</th><th>Sebep</th></tr>${dur.map(k=>`<tr><td>${k.slice(8)}.${k.slice(5,7)}</td><td>${nf(D.days[k].durus,1)}</td><td>${esc(D.days[k].durusN)}</td></tr>`).join('')||'<tr><td colspan="3">Duruş kaydı yok</td></tr>'}</table></div>`};
 
+// ---------- GENEL PDF (ekrandan) ----------
+const PDFT={ay:'Ay Özeti',mak:'Makine Durumu',mal:'Maliyet',kar:'Karşılaştırma'};
+function domCanvas(title,sub){const W=1754,H=1240,L=60,R=W-60,pages=[];let cv,c,y;
+const F=(sz,b)=>c.font=(b?'bold ':'')+sz+'px Arial, sans-serif',T=(t,x,yy,al,col)=>{c.textAlign=al||'left';c.fillStyle=col||'#1d2430';c.fillText(t,x,yy);c.textAlign='left'};
+const np=()=>{cv=document.createElement('canvas');cv.width=W;cv.height=H;c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle='#1d2430';c.fillRect(0,0,W,64);F(28,1);T('AYTAŞ – '+title,L,42,0,'#fff');if(sub)T(sub,R,42,'right','#fff');F(16);T('Üretim Takip – '+new Date().toLocaleString('tr-TR')+'   ·   Sayfa '+(pages.length+1),L,H-28,0,'#6b7280');pages.push(cv);y=100};
+const room=h=>{if(y+h>H-60)np()};
+const txt=el=>{if(el.tagName==='INPUT')return el.value;if(el.tagName==='SELECT')return el.options[el.selectedIndex]?.text||'';let s='';el.childNodes.forEach(n=>{if(n.nodeType===3)s+=n.textContent;else if(n.nodeType===1&&!n.classList.contains('noprint')&&n.tagName!=='BUTTON'){if(n.tagName==='BR')s+=' ';else s+=txt(n)}});return s.replace(/\s+/g,' ').trim()};
+const wrap=(t,w)=>{const out=[];let line='';t.split(' ').forEach(wd=>{const tt=line?line+' '+wd:wd;if(c.measureText(tt).width>w&&line){out.push(line);line=wd}else line=tt});if(line)out.push(line);return out};
+const para=(t,sz,col,bold)=>{if(!t)return;F(sz,bold);wrap(t,R-L).forEach(l=>{room(sz+8);T(l,L,y+sz,0,col);y+=sz+8});y+=6};
+const head=t=>{room(60);y+=10;F(24,1);T(t,L,y+24,0,'#c2410c');c.fillStyle='#c2410c';c.fillRect(L,y+34,R-L,3);y+=50};
+const kpis=el=>{const ks=[...el.querySelectorAll('.kpi')];const n=Math.min(5,ks.length),bw=(R-L-(n-1)*16)/n;for(let i=0;i<ks.length;i+=n){room(90);ks.slice(i,i+n).forEach((k,j)=>{const x=L+j*(bw+16);c.fillStyle='#fff7ed';c.fillRect(x,y,bw,76);c.strokeStyle='#fed7aa';c.strokeRect(x,y,bw,76);F(17);T(txt(k.querySelector('small')||k).slice(0,40),x+14,y+28,0,'#6b7280');F(28,1);T(txt(k.querySelector('b')||k),x+14,y+64)});y+=92}};
+const table=tb=>{const rows=[...tb.querySelectorAll('tr')].filter(r=>!r.classList.contains('noprint')).map(r=>({cls:r.className,bg:r.style.background,cells:[...r.children].map(td=>({t:txt(td),th:td.tagName==='TH',cs:+td.getAttribute('colspan')||1,col:td.style.color}))}));if(!rows.length)return;
+const nc=Math.max(...rows.map(r=>r.cells.reduce((s,x)=>s+x.cs,0)));let fs=17,wd;
+for(;fs>=10;fs--){F(fs);wd=Array(nc).fill(0);rows.forEach(r=>{let ci=0;r.cells.forEach(x=>{if(x.cs===1){c.font=((x.th||r.cls.includes('tot'))?'bold ':'')+fs+'px Arial';wd[ci]=Math.max(wd[ci],c.measureText(x.t).width+18)}ci+=x.cs})});if(wd.reduce((a,b)=>a+b,0)<=R-L)break}
+const tot=wd.reduce((a,b)=>a+b,0),ex=tot<R-L?Math.min((R-L-tot)/nc,60):0;wd=wd.map(w=>w+ex);const rh=fs+14,hdr=rows.filter(r=>r.cells.every(x=>x.th)&&r.cells.length>1)[0];
+const draw=(r,isH)=>{let x=L;const tw=wd.reduce((a,b)=>a+b,0);if(isH||r.cells.every(q=>q.th)){c.fillStyle='#f1f5f9';c.fillRect(L,y,tw,rh)}else if(r.bg){c.fillStyle='#f1f5f9';c.fillRect(L,y,tw,rh)}
+if(r.cls.includes('tot')){c.fillStyle='#1d2430';c.fillRect(L,y,tw,2)}let ci=0;r.cells.forEach((q,i)=>{const w=wd.slice(ci,ci+q.cs).reduce((a,b)=>a+b,0);F(fs,q.th||r.cls.includes('tot')||r.bg);let t=q.t;while(t&&c.measureText(t).width>w-10)t=t.slice(0,-1);
+const num=i>0&&/^[-–%\d.,\s]+[a-zA-Zçğıöşü/%.]*$/.test(q.t);T(t,num?x+w-8:x+6,y+rh-9,num?'right':'left',q.col||(q.th?'#475569':'#1d2430'));x+=w;ci+=q.cs});c.fillStyle='#e5e7eb';c.fillRect(L,y+rh-1,tw,1);y+=rh};
+rows.forEach(r=>{if(y+rh>H-60){np();if(hdr&&r!==hdr)draw(hdr,1)}draw(r)});y+=14};
+const img=cvEl=>{if(!cvEl.width)return;const w=Math.min(R-L,cvEl.width),h=cvEl.height*w/cvEl.width;room(h+10);c.drawImage(cvEl,L,y,w,h);y+=h+14};
+const walk=el=>{[...el.children].forEach(n=>{if(n.classList.contains('noprint')||['BUTTON','SELECT','INPUT','LABEL','SCRIPT','STYLE'].includes(n.tagName))return;
+if(/^H[1-4]$/.test(n.tagName)){const nx=n.nextElementSibling;let need=60;if(nx&&nx.tagName==='CANVAS'&&nx.width)need+=Math.min(R-L,nx.width)*nx.height/nx.width;else if(nx&&nx.tagName==='TABLE')need+=120;else if(nx)need+=60;if(y+need>H-60)np();head(txt(n))}else if(n.classList.contains('kpis'))kpis(n);else if(n.tagName==='TABLE')table(n);else if(n.tagName==='CANVAS')img(n);
+else if(n.classList.contains('info'))para(txt(n),17,'#9a3412');else if(n.tagName==='P'||n.tagName==='SMALL')para(txt(n),15,'#6b7280');
+else if(n.children.length&&[...n.children].some(ch=>!['B','I','SMALL','SPAN','BR','A'].includes(ch.tagName)))walk(n);else para(txt(n),17,'#1d2430')})};
+np();walk(app);return pages}
+function pdfBar(t){const sub=['ay','mak','mal'].includes(t)?ayAd(curMonth):'',nm=(PDFT[t]+(sub?'_'+curMonth:'')).replace(/\s+/g,'_')+'.pdf';
+const d=document.createElement('div');d.className='card noprint';d.innerHTML=`<button class="b s" id="pb_i">PDF indir</button> <button class="b s" id="pb_g">PDF paylaş</button>`;app.prepend(d);
+const mk=()=>cvPdf(domCanvas(PDFT[t],sub),nm);d.querySelector('#pb_i').onclick=()=>pdfIndir(mk());d.querySelector('#pb_g').onclick=()=>pdfGonder(mk(),PDFT[t])}
 // ---------- MAZOT ----------
 const MZG=['Ekskavatör','Loader','Kaya Delici','Damperli Kamyon','Diğer'];
 let curZDay=today(),zEdit=false;
