@@ -112,12 +112,12 @@ const ayAd=ym=>AY[+ym.slice(5)-1]+' '+ym.slice(0,4);
 const dim=ym=>new Date(+ym.slice(0,4),+ym.slice(5),0).getDate();
 let curDay=today(),curMonth=today().slice(0,7);
 
-function mstat(ym){const m=D.months[ym]||{},ds=Object.keys(D.days).filter(k=>k.startsWith(ym)).sort();
+function mstat(ym){const m=D.months[ym]||{},ds=Object.keys(D.days).filter(k=>RG?(k>=RG.a&&k<=RG.b):k.startsWith(ym)).sort();
 let sefer=0,out={},byp=0,cik=0,eksik=0,durus=0,gK=0,gE=0;
 ds.forEach(k=>{const d=D.days[k],g=(d.sefer||0)*D.set.ton;let c=0;sefer+=d.sefer||0;durus+=d.durus||0;
 D.set.prods.forEach(p=>{const v=(d.out||{})[p.id]||0;out[p.id]=(out[p.id]||0)+v;c+=v});cik+=c;if(c>0){byp+=g-c;gK+=g}else if(g>0){eksik++;gE+=g}});
 if(gK>0&&gE>0)byp+=byp/gK*gE;
-const man=!ds.length&&!!(m.manSefer||m.manByp);
+const man=!RG&&!ds.length&&!!(m.manSefer||m.manByp);
 if(man){sefer=m.manSefer||0;byp=m.manByp||0}
 const giren=sefer*D.set.ton,net=giren-byp;let cost=0;
 D.set.costs.forEach(c=>cost+=(m.costs||{})[c.id]||0);
@@ -133,7 +133,7 @@ const TABS=[['gun','Günlük'],['ay','Ay Özeti'],['mak','Makine'],['mes','Mesai
 const V={};
 const TILES=[['gun','📝','Günlük Giriş'],['rap','📄','Günlük Rapor'],['ay','📊','Ay Özeti'],['mak','🚜','Makine'],['mz','⛽','Mazot'],['mes','👷','Mesai'],['mal','💰','Maliyet'],['kar','📈','Karşılaştır'],['ayar','⚙️','Ayarlar']];
 V.home=()=>{const t=new Date(),k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'),d=D.days[k],s=mstat(k.slice(0,7));
-app.innerHTML=`<div class="hsum">Bugün: ${d?'<b>'+nf(d.sefer)+' sefer</b> girildi':'<b>henüz giriş yok</b>'} · ${ayAd(k.slice(0,7))}: <b>${nf(s.sefer)}</b> sefer, <b>${nf(s.giren)}</b> t giren</div><div class="home">${TILES.map(x=>`<button class="tile" onclick="${x[0]==='rap'?"curDay=lastDay();":''}go('${x[0]}')"><i>${x[1]}</i>${x[2]}</button>`).join('')}</div><div style="text-align:center;color:#94a3b8;font-size:12px;margin-top:14px">Sürüm 27</div>`};
+app.innerHTML=`<div class="hsum">Bugün: ${d?'<b>'+nf(d.sefer)+' sefer</b> girildi':'<b>henüz giriş yok</b>'} · ${ayAd(k.slice(0,7))}: <b>${nf(s.sefer)}</b> sefer, <b>${nf(s.giren)}</b> t giren</div><div class="home">${TILES.map(x=>`<button class="tile" onclick="${x[0]==='rap'?"curDay=lastDay();":''}go('${x[0]}')"><i>${x[1]}</i>${x[2]}</button>`).join('')}</div><div style="text-align:center;color:#94a3b8;font-size:12px;margin-top:14px">Sürüm 28</div>`};
 function lastDay(){const ks=Object.keys(D.days).sort();return ks.length?ks[ks.length-1]:curDay}
 function go(t){if(t!=='home'&&curTab==='home')history.pushState({t},'');curTab=t;const tl=TILES.find(x=>x[0]===t);$('#ht').textContent=t==='home'?'Üretim Takip':(tl?tl[2]:'Üretim Takip');$('#hb').style.display=t==='home'?'none':'inline-block';V[t]();if(PDFT[t])pdfBar(t);window.scrollTo(0,0)}
 window.onpopstate=()=>{if(curTab!=='home')go('home')};
@@ -188,7 +188,7 @@ ${D.set.prods.map(p=>`<tr><td>${esc(pLbl(p.name))}</td><td>${r.o[p.id]?nf(r.o[p.
 <table><tr><td>Çalışılan gün</td><td>${r.s.gun}</td></tr><tr><td>Sefer</td><td>${nf(r.s.sefer)}</td></tr><tr><td>Giren</td><td>${nf(r.s.giren)} t</td></tr><tr><td>Net (bypassız)</td><td>${nf(r.s.net)} t</td></tr><tr><td>Günlük ortalama giren</td><td>${nf(r.s.gun?r.s.giren/r.s.gun:0)} t</td></tr></table>
 ${d.note?`<p><b>Not:</b> ${esc(d.note)}</p>`:''}</div>`;
 const mOn=()=>!!($('#r_mes')&&$('#r_mes').checked),rFile=()=>cvPdf(mOn()?[raporCanvas(r),mesaiCanvas(curDay)]:raporCanvas(r),(mOn()?'Uretim_Mesai_':'Uretim_Raporu_')+curDay+'.pdf');
-$('#r_pdf').onclick=()=>pdfGonder(rFile(),'Günlük Üretim Raporu '+r.tar);$('#r_pdi').onclick=()=>pdfIndir(rFile());
+const rMake=x=>{RG=x;const p=[raporCanvas(rapData())];if(mOn())p.push(...mesaiPages(x.a,x.b));return cvPdf(p,(mOn()?'Uretim_Mesai_':'Uretim_Raporu_')+tag(x)+'.pdf')};$('#r_pdf').onclick=()=>pdfRun('day',curDay,'g','g',rMake,'Günlük Üretim Raporu '+r.tar);$('#r_pdi').onclick=()=>pdfRun('day',curDay,'g','i',rMake);
 $('#r_sh').onclick=()=>{const t=['*Günlük Üretim Raporu – '+r.tar+'*','Sefer: '+nf(d.sefer)+' → Giren: '+nf(r.g)+' t',...D.set.prods.filter(p=>r.o[p.id]).map(p=>pLbl(p.name)+': '+nf(r.o[p.id],2)+' t'),'Üretim toplam: '+nf(r.c,2)+' t',r.byp==null?'':'Bypass: '+nf(r.byp,2)+' t (%'+nf(r.g?r.byp/r.g*100:0,1)+')',
 d.durus?'Tesis duruşu: '+nf(d.durus,1)+' sa'+(d.durusN?' – '+d.durusN:''):'','*Makine durumu*',...byCat(D.set.mach).map(([g,ms])=>{const nc=ncOf(ms,r.mk);return '_'+g+'_'+(okOf(ms,r.mk)?'\n  Çalışan: '+cOf(ms,r.mk).map(m=>m.name).join(', '):'')+['a','b','y'].map(k=>{const l=nc.filter(m=>r.mk[m.id]===k);return l.length?'\n  '+DUR[k]+': '+l.map(m=>m.name+((d.mkn||{})[m.id]?' ('+d.mkn[m.id]+')':'')).join(', '):''}).join('')}),'Ay toplamı: '+nf(r.s.giren)+' t giren, '+nf(r.s.net)+' t net ('+r.s.gun+' gün)',d.note?'Not: '+d.note:'',mOn()&&D.mesai[curDay]?'Mesai: '+(()=>{const m=D.mesai[curDay],v=Object.values(m),t=v.reduce((a,b)=>a+b,0);return nf(t,1)+' saat, '+v.filter(x=>x>0).length+' kişi'+(isTatil(curDay)?' (tatil)':'')+(D.mesNot[curDay]?' – '+D.mesNot[curDay]:'')})():''].filter(Boolean).join('\n');
 if(navigator.share)navigator.share({text:t}).catch(()=>{});else navigator.clipboard.writeText(t).then(()=>{$('#r_sh').textContent='Kopyalandı ✓'})};window.scrollTo(0,0)};
@@ -210,13 +210,13 @@ D.set.prods.forEach(p=>y1=kv(L1,R1,y1,pLbl(p.name),r.o[p.id]?nf(r.o[p.id],2)+' t
 y1=kv(L1,R1,y1,'Üretim toplam',nf(r.c,2)+' t',1);y1=kv(L1,R1,y1,'Bypass',r.byp==null?'–':nf(r.byp,1)+' t (%'+nf(r.g?r.byp/r.g*100:0,1)+')',1);
 y1=kv(L1,R1,y1,'Tesis duruşu',d.durus?nf(d.durus,1)+' sa'+(d.durusN?' – '+d.durusN:''):'Yok');
 // 2. sütun: Ay toplamı
-const V2=D.set.vardiya||11,calS=s.gun*V2-s.durus;
-let y2=head(ayAd(ym)+' toplamı',L2,R2,110);
+const one=RG&&RG.a===RG.b,V2=D.set.vardiya||11,calS=s.gun*V2-s.durus;let y2=110;
+if(!one){y2=head(rgM(ym)+' toplamı',L2,R2,110);
 y2=kv(L2,R2,y2,'Çalışılan gün',s.gun);y2=kv(L2,R2,y2,'Sefer',nf(s.sefer));y2=kv(L2,R2,y2,'Giren',nf(s.giren)+' t');
 y2=kv(L2,R2,y2,'Kantar üretim',nf(s.cik)+' t');y2=kv(L2,R2,y2,'Bypass',nf(s.byp)+' t (%'+nf(s.giren?s.byp/s.giren*100:0,1)+')');
 y2=kv(L2,R2,y2,'Net (bypassız)',nf(s.net)+' t',1);y2=kv(L2,R2,y2,'Günlük ort. giren',nf(s.gun?s.giren/s.gun:0)+' t');
 y2=kv(L2,R2,y2,'Tesis duruşu',nf(s.durus,1)+' sa');y2=kv(L2,R2,y2,'Tesis çalışma oranı','%'+nf(s.gun?calS/(s.gun*V2)*100:0,1));
-const top=s.cik||1;D.set.prods.forEach(p=>{if(s.out[p.id])y2=kv(L2,R2,y2,'  '+pLbl(p.name),nf(s.out[p.id])+' t (%'+nf(s.out[p.id]/top*100,1)+')')});
+const top=s.cik||1;D.set.prods.forEach(p=>{if(s.out[p.id])y2=kv(L2,R2,y2,'  '+pLbl(p.name),nf(s.out[p.id])+' t (%'+nf(s.out[p.id]/top*100,1)+')')})}
 // liste çizici: "Etiket: a, b, c" (taşarsa alt satıra sarar); dry=true ise sadece yüksekliği ölçer
 let y;
 const wl=(label,col,items,x0,x1,off,dry)=>{if(!dry){F(20,1);T(label+':',x0,y,0,col)}const lx=x0+off;F(20);let x=lx;const sp=c.measureText(' ').width;items.forEach((t,i)=>{const t2=t+(i<items.length-1?',':''),tw=c.measureText(t2).width;if(i>0&&x+sp*2+tw>x1&&lx+tw<=x1){x=lx;y+=26}const ws=t2.split(' ');ws.forEach((wd,j)=>{const w=c.measureText(wd).width,lead=(i>0&&j===0)?sp*2:(j>0?sp:0);if(x+lead+w>x1&&x>lx){x=lx;y+=26}else x+=(x>lx?lead:0);if(!dry)T(wd,x,y);x+=w})});y+=30};
@@ -230,7 +230,7 @@ y=head('Makine durumu',L1,R1,y1+20);
 if(!d.mk){F(20);T('Bu gün için makine durumu girilmemiş.',L1,y)}
 else{let col=1,mx0=L1,mx1=R1;byCat(D.set.mach).forEach(([g,ms])=>{if(col===1&&y+catH(g,ms,mx0,mx1)>LIM){col=2;mx0=L2;mx1=R2;y=head('Makine durumu (devam)',L2,R2,y2+20)}catDraw(g,ms,mx0,mx1,false)})}
 // 3. sütun: günler tablosu
-y=head(ayAd(ym)+' – günler',L3,R3,110);
+if(!one){y=head(rgM(ym)+' – günler',L3,R3,110);
 const cols=[['Gün',L3,0],['Sefer',L3+150,1],['Giren (t)',L3+262,1],['Üretim (t)',L3+380,1],['Bypass (t)',L3+560,1],['Duruş',R3,1]];
 F(18,1);cols.forEach(([t,x,al])=>T(t,x,y,al?'right':'left','#6b7280'));y+=8;c.fillStyle='#1d2430';c.fillRect(L3,y,R3-L3,2);y+=26;
 const rows=s.ds,avail=H-60-y-40-300,rh=Math.max(16,Math.min(30,avail/Math.max(rows.length+1,1))),fs=Math.max(13,Math.min(18,rh-8));
@@ -240,10 +240,10 @@ if(bold){c.fillStyle='#fff7ed';c.fillRect(L3,y-rh+6,R3-L3,rh)}
 F(fs,1);c.fillStyle='#1d2430';c.fillRect(L3,y-rh+8,R3-L3,2);y+=4;['Toplam',nf(s.sefer),nf(s.giren),nf(s.cik),nf(s.byp)+' (%'+nf(s.giren?s.byp/s.giren*100:0,0)+')',nf(s.durus,1)].forEach((v,i)=>T(v,cols[i][1],y,cols[i][2]?'right':'left'));
 // 3. sütun altı: Ay emre amadelik
 const ds=s.ds.filter(k=>D.days[k].mk),low=CATS.flatMap(g=>D.set.mach.filter(m=>cat(m)===g)).map(m=>{let cc=0,a=0,t=0;ds.forEach(k=>{const st=D.days[k].mk[m.id];if(st){t++;if(st==='c'||st==='y')cc++;if(st==='a')a++}});return{m,av:t?cc/t*100:100,a}}).filter(x=>x.av<100);
-y=head('Ay emre amadelik',L3,R3,y+50);
+y=head(RG?'Emre amadelik':'Ay emre amadelik',L3,R3,y+50);
 if(!low.length){F(20);T('Tüm makineler %100',L3,y)}
 else CATS.forEach(g=>{const a=low.filter(x=>cat(x.m)===g);if(a.length)wl(g,'#1d2430',a.map(x=>x.m.name+' %'+nf(x.av)),L3,R3,195)});
-if(d.note){F(20);T('Not: '+fit(d.note,R3-L1-60),L1,H-75)}
+}if(d.note){F(20);T('Not: '+fit(d.note,R3-L1-60),L1,H-75)}
 F(18);T('Üretim Takip – '+new Date().toLocaleString('tr-TR'),L1,H-40,0,'#6b7280');return cv}
 function jpgPdf(pages){const enc=new TextEncoder(),parts=[],off=[];let len=0;const add=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
 const obj=(n,body,stream)=>{off[n]=len;add(n+' 0 obj\n'+body);if(stream){add('stream\n');add(stream);add('\nendstream')}add('\nendobj\n')};
@@ -262,9 +262,10 @@ const pdfPaylas=r=>pdfGonder(cvPdf(raporCanvas(r),'Uretim_Raporu_'+curDay+'.pdf'
 
 // ---------- AY ÖZETİ ----------
 V.ay=()=>{const s=mstat(curMonth),n=dim(curMonth),lab=[],vals=[];
+if(RG){for(let t=new Date(RG.a+'T12:00');;t.setDate(t.getDate()+1)){const k=t.getFullYear()+'-'+p2(t.getMonth()+1)+'-'+p2(t.getDate());if(k>RG.b)break;lab.push(+k.slice(8));const x=D.days[k];vals.push(x?(x.sefer||0)*D.set.ton:0)}}else
 for(let i=1;i<=n;i++){lab.push(i);const x=D.days[curMonth+'-'+p2(i)];vals.push(x?(x.sefer||0)*D.set.ton:0)}
 const topCik=s.cik;
-app.innerHTML=monthSel('ay')+`<h3>${ayAd(curMonth)} – Üretim</h3>
+app.innerHTML=monthSel('ay')+`<h3>${rgM(curMonth)} – Üretim</h3>
 <div class="kpis"><div class="kpi"><small>Sefer</small><b>${nf(s.sefer)}</b></div><div class="kpi"><small>Giren (bypasslı)</small><b>${nf(s.giren)} t</b></div><div class="kpi"><small>Bypass</small><b>${nf(s.byp)} t</b></div><div class="kpi"><small>Net (bypassız)</small><b>${nf(s.net)} t</b></div>
 <div class="kpi"><small>Çalışılan gün</small><b>${s.gun}</b></div><div class="kpi"><small>Günlük ort. giren</small><b>${nf(s.gun?s.giren/s.gun:0)} t</b></div><div class="kpi"><small>Bypass oranı</small><b>%${nf(s.giren?s.byp/s.giren*100:0,1)}</b></div><div class="kpi"><small>Tesis duruşu</small><b>${nf(s.durus,1)} sa</b></div></div>
 ${s.eksik?`<div class="info">${s.eksik} günün kantar raporu girilmemiş; o günlerin bypass'ı ayın ortalama oranıyla tahmin edildi.</div>`:''}
@@ -291,12 +292,34 @@ V.mak=()=>{const s=mstat(curMonth),ds=s.ds.filter(k=>D.days[k].mk),V2=D.set.vard
 const rows=D.set.mach.map(m=>{const c={c:0,a:0,b:0,y:0};let notes=[];ds.forEach(k=>{const st=D.days[k].mk[m.id];if(st){c[st]++;const n=(D.days[k].mkn||{})[m.id];if(n&&!notes.includes(n))notes.push(n)}});const t=c.c+c.a+c.b+c.y;return{m,c,t,av:t?(c.c+c.y)/t*100:null,notes}});
 const calS=s.gun*V2-s.durus,tph=calS>0?s.giren/calS:0;
 const dur=s.ds.filter(k=>D.days[k].durus>0);
-app.innerHTML=monthSel('mak')+`<h3>${ayAd(curMonth)} – Makine ve Duruş</h3>
+app.innerHTML=monthSel('mak')+`<h3>${rgM(curMonth)} – Makine ve Duruş</h3>
 <div class="kpis"><div class="kpi"><small>Tesis duruşu</small><b>${nf(s.durus,1)} sa</b></div><div class="kpi"><small>Tesis çalışma oranı</small><b>%${nf(s.gun?calS/(s.gun*V2)*100:0,1)}</b></div><div class="kpi"><small>Saatlik giren</small><b>${nf(tph)} t/sa</b></div><div class="kpi"><small>Duruş kaybı (tahmini)</small><b>${nf(s.durus*tph)} t</b></div></div>
 <div class="card"><h3>Emre amadelik (${ds.length} kayıtlı gün)</h3><div class="scroll"><table><tr><th>Makine</th><th>Çalışan</th><th>Arızalı</th><th>Bakım</th><th>Yedek</th><th>Emre amade</th></tr>
 ${byCat(D.set.mach).map(([g,ms])=>`<tr style="background:#f1f5f9"><td colspan="6"><b>${esc(g)}</b></td></tr>`+rows.filter(r=>ms.includes(r.m)).map(r=>`<tr><td>${esc(r.m.name)}${r.notes.length?`<div class="mut">${esc(r.notes.join(' · '))}</div>`:''}</td><td>${r.c.c}</td><td style="${r.c.a?'color:#c62828;font-weight:700':''}">${r.c.a}</td><td>${r.c.b}</td><td>${r.c.y}</td><td>${r.av==null?'–':'%'+nf(r.av)}</td></tr>`).join('')).join('')}</table></div><p class="mut">Emre amade = (çalışan + yedekte) gün / kayıtlı gün.</p></div>
 <div class="card"><h3>Tesis duruşları</h3><table><tr><th>Gün</th><th>Saat</th><th>Sebep</th></tr>${dur.map(k=>`<tr><td>${k.slice(8)}.${k.slice(5,7)}</td><td>${nf(D.days[k].durus,1)}</td><td>${esc(D.days[k].durusN)}</td></tr>`).join('')||'<tr><td colspan="3">Duruş kaydı yok</td></tr>'}</table></div>`};
 
+// ---------- PDF TARİH SEÇİMİ ----------
+let RG=null,RGM=null;
+const fmtD=k=>k.slice(8)+'.'+k.slice(5,7)+'.'+k.slice(0,4),rgLbl=()=>RG?(RG.a===RG.b?fmtD(RG.a):fmtD(RG.a)+' – '+fmtD(RG.b)):'',rgM=ym=>RG?rgLbl():ayAd(ym);
+const monthEnd=ym=>ym+'-'+p2(dim(ym));
+function pdfAsk(kind,base,defOpt,act){const ym=base.slice(0,7),ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px';
+const day=kind==='day',opts=day?[['g','Sadece bu gün ('+fmtD(base)+')'],['ab','Ay başından bu güne (1 – '+base.slice(8)+' '+ayAd(ym)+')'],['m','Bütün ay ('+ayAd(ym)+')'],['r','Tarih aralığı']]:[['m','Bu ay ('+ayAd(ym)+')'],['r','Ay aralığı']];
+ov.innerHTML=`<div style="background:#fff;border-radius:16px;padding:18px;max-width:420px;width:100%"><h3 style="margin:0 0 10px">PDF ${act==='g'?'paylaş':'indir'} – hangi tarihler?</h3>${opts.map(o=>`<label style="display:flex;gap:10px;align-items:center;padding:8px 0;font-size:15px"><input type="radio" name="pr" value="${o[0]}" ${o[0]===defOpt?'checked':''} style="width:auto">${o[1]}</label>`).join('')}
+<div id="pr_r" style="display:none;gap:8px;margin:6px 0 4px"><label style="flex:1;margin:0">Başlangıç<input type="${day?'date':'month'}" id="pr_a" value="${day?ym+'-01':ym}"></label><label style="flex:1;margin:0">Bitiş<input type="${day?'date':'month'}" id="pr_b" value="${day?base:ym}"></label></div>
+<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="b g" id="pr_x">İptal</button><button class="b" id="pr_ok">${act==='g'?'Paylaş':'İndir'}</button></div></div>`;document.body.appendChild(ov);
+const sel=()=>ov.querySelector('input[name=pr]:checked').value,upd=()=>ov.querySelector('#pr_r').style.display=sel()==='r'?'flex':'none';ov.querySelectorAll('input[name=pr]').forEach(r=>r.onchange=upd);upd();
+ov.querySelector('#pr_x').onclick=()=>ov.remove();
+return new Promise(res=>{ov.querySelector('#pr_ok').onclick=()=>{const o=sel();let a,b;if(day){if(o==='g')a=b=base;else if(o==='ab'){a=ym+'-01';b=base}else if(o==='m'){a=ym+'-01';b=monthEnd(ym)}else{a=ov.querySelector('#pr_a').value;b=ov.querySelector('#pr_b').value}}
+else{if(o==='m')a=b=ym;else{a=ov.querySelector('#pr_a').value;b=ov.querySelector('#pr_b').value}}if(!a||!b)return;if(a>b)[a,b]=[b,a];ov.remove();res({a,b,o})}})}
+async function pdfRun(kind,base,defOpt,act,make,title){const r=await pdfAsk(kind,base,defOpt,act);if(!r)return;let f;
+try{f=make(r)}finally{RG=null;RGM=null}if(f)act==='g'?pdfGonder(f,title):pdfIndir(f)}
+const tag=r=>r.a===r.b?r.a:r.a+'_'+r.b;
+function mesaiPages(a,b){const out=[];let ym=a.slice(0,7);while(ym<=b.slice(0,7)){const from=a.slice(0,7)===ym?a:ym+'-01',to=b.slice(0,7)===ym?b:monthEnd(ym);out.push(mesaiCanvas(to,from));const d=new Date(+ym.slice(0,4),+ym.slice(5),1);ym=d.getFullYear()+'-'+p2(d.getMonth()+1)}return out}
+function screenPages(t,r){const keep=curMonth,pages=[];
+if(t==='mal'){let ym=r.a;while(ym<=r.b){curMonth=ym;V.mal();pages.push(...domCanvas(PDFT[t],ayAd(ym)));const d=new Date(+ym.slice(0,4),+ym.slice(5),1);ym=d.getFullYear()+'-'+p2(d.getMonth()+1)}curMonth=keep}
+else if(t==='kar'){RGM=r;V.kar();pages.push(...domCanvas(PDFT[t],r.a===r.b?ayAd(r.a):ayAd(r.a)+' – '+ayAd(r.b)));RGM=null}
+else{RG=r;V[t]();pages.push(...domCanvas(PDFT[t],rgLbl()));RG=null}
+V[t]();pdfBar(t);return pages}
 // ---------- GENEL PDF (ekrandan) ----------
 const PDFT={ay:'Ay Özeti',mak:'Makine Durumu',mal:'Maliyet',kar:'Karşılaştırma'};
 function domCanvas(title,sub){const W=1754,H=1240,L=60,R=W-60,pages=[];let cv,c,y;
@@ -324,7 +347,8 @@ else if(n.children.length&&[...n.children].some(ch=>!['B','I','SMALL','SPAN','BR
 np();walk(app);return pages}
 function pdfBar(t){const sub=['ay','mak','mal'].includes(t)?ayAd(curMonth):'',nm=(PDFT[t]+(sub?'_'+curMonth:'')).replace(/\s+/g,'_')+'.pdf';
 const d=document.createElement('div');d.className='card noprint';d.innerHTML=`<button class="b s" id="pb_i">PDF indir</button> <button class="b s" id="pb_g">PDF paylaş</button>`;app.prepend(d);
-const mk=()=>cvPdf(domCanvas(PDFT[t],sub),nm);d.querySelector('#pb_i').onclick=()=>pdfIndir(mk());d.querySelector('#pb_g').onclick=()=>pdfGonder(mk(),PDFT[t])}
+const kind=['mal','kar'].includes(t)?'month':'day',base=kind==='month'?curMonth:(curDay.startsWith(curMonth)?curDay:monthEnd(curMonth)),mk=x=>cvPdf(screenPages(t,x),PDFT[t].replace(/\s+/g,'_')+'_'+tag(x)+'.pdf');
+d.querySelector('#pb_i').onclick=()=>pdfRun(kind,base,'m','i',mk);d.querySelector('#pb_g').onclick=()=>pdfRun(kind,base,'m','g',mk,PDFT[t])}
 // ---------- MAZOT ----------
 const MZG=['Ekskavatör','Loader','Kaya Delici','Damperli Kamyon','Diğer'];
 let curZDay=today(),zEdit=false;
@@ -333,7 +357,7 @@ function zFills(uid,upto){const out=[];Object.keys(D.mazot||{}).sort().forEach(k
 let prev=null;out.forEach(f=>{if(f.s!=null){if(prev!=null&&f.s>prev)f.d=f.s-prev;prev=f.s}});return out}
 function zAvg(u){const fs=zFills(u.id).filter(f=>f.d);const L=fs.reduce((s,f)=>s+f.l,0),Dd=fs.reduce((s,f)=>s+f.d,0);return fs.length>=3&&Dd?L/Dd:null}
 const zMul=u=>u.unit==='km'?100:1,zRU=u=>u.unit==='km'?'L/100 km':u.unit==='saat'?'L/sa':'',zSU=u=>u.unit==='km'?'km':u.unit==='saat'?'sa':'';
-function zMonth(ym){const U=D.set.mz||[],r={};let T=0,N=0;U.forEach(u=>{const a=zAvg(u),fs=zFills(u.id).filter(f=>f.k.startsWith(ym));const fd=fs.filter(f=>f.d);const L=fs.reduce((s,f)=>s+f.l,0),Ld=fd.reduce((s,f)=>s+f.l,0),Dd=fd.reduce((s,f)=>s+f.d,0);
+function zMonth(ym){const U=D.set.mz||[],r={};let T=0,N=0;U.forEach(u=>{const a=zAvg(u),fs=zFills(u.id).filter(f=>RG?(f.k>=RG.a&&f.k<=RG.b):f.k.startsWith(ym));const fd=fs.filter(f=>f.d);const L=fs.reduce((s,f)=>s+f.l,0),Ld=fd.reduce((s,f)=>s+f.l,0),Dd=fd.reduce((s,f)=>s+f.d,0);
 const fl=fd.filter(f=>zBad(f,a));r[u.id]={n:fs.length,L,Dd,avg:Dd?Ld/Dd:null,fl,fs};T+=L;N+=fs.length});return{r,T,N}}
 V.mz=()=>{D.mazot=D.mazot||{};D.set.mz=D.set.mz||[];const U=D.set.mz,k=curZDay,ym=k.slice(0,7),day=D.mazot[k]||{},s=mstat(ym),M=zMonth(ym);
 const G=MZG.map(g=>[g,U.filter(u=>(MZG.includes(u.grp)?u.grp:'Diğer')===g)]).filter(x=>x[1].length);
@@ -346,7 +370,7 @@ const tl=(s.cik?M.T/s.cik:0),tg=(s.giren?M.T/s.giren:0);
 const sum=G.map(([g,us])=>{const rs=us.filter(u=>M.r[u.id].n);if(!rs.length)return'';return `<tr style="background:#f1f5f9"><td colspan="6"><b>${esc(g)}</b></td></tr>`+rs.map(u=>{const x=M.r[u.id];return `<tr><td>${esc(u.name)}</td><td>${x.n}</td><td>${nf(x.L)}</td><td>${x.Dd?nf(x.Dd)+' '+zSU(u):'–'}</td><td>${x.avg?nf(x.avg*zMul(u),1)+' '+zRU(u):'–'}</td><td style="${x.fl.length?'color:#c62828;font-weight:700':''}">${x.fl.length||''}</td></tr>`}).join('')}).join('');
 const fl=[];U.forEach(u=>M.r[u.id].fl.forEach(f=>fl.push([f.k,u,f])));fl.sort((a,b)=>a[0]<b[0]?1:-1);
 const ed=zEdit?`<div class="card"><h3>Araç listesi</h3>${U.map((u,i)=>`<div style="display:flex;gap:6px;margin:5px 0;align-items:center;flex-wrap:wrap"><input data-zn="${i}" value="${esc(u.name)}" style="min-width:0;flex:1 1 140px"><select data-zg="${i}" style="width:140px">${MZG.map(g=>`<option ${g===u.grp?'selected':''}>${g}</option>`).join('')}</select><select data-zs="${i}" style="width:90px">${[['saat','Saat'],['km','KM'],['','Sayaç yok']].map(o=>`<option value="${o[0]}" ${o[0]===(u.unit||'')?'selected':''}>${o[1]}</option>`).join('')}</select><button class="b g s" onclick="zMove(${i},-1)" ${i?'':'disabled'}>▲</button><button class="b g s" onclick="zMove(${i},1)" ${i<U.length-1?'':'disabled'}>▼</button><button class="b r s" onclick="zDel(${i})">✕</button></div>`).join('')}<button class="b g s" onclick="zAdd()">+ Araç ekle</button> <button class="b s" onclick="zEdit=false;go('mz')">Bitti</button></div>`:'';
-app.innerHTML=`<div class="card noprint"><div class="row"><label style="margin:0">Gün<input type="date" id="z_d" value="${k}"></label><div style="align-self:end"><button class="b g s" onclick="zEdit=!zEdit;go('mz')">Araç listesi</button> <button class="b g s" onclick="window.print()">Yazdır / PDF</button> <button class="b s" onclick="pdfIndir(cvPdf(mazotCanvas(curZDay.slice(0,7)),'Mazot_'+curZDay.slice(0,7)+'.pdf'))">PDF indir</button> <button class="b s" onclick="pdfGonder(cvPdf(mazotCanvas(curZDay.slice(0,7)),'Mazot_'+curZDay.slice(0,7)+'.pdf'),'Mazot raporu')">PDF paylaş</button></div></div></div>${ed}
+app.innerHTML=`<div class="card noprint"><div class="row"><label style="margin:0">Gün<input type="date" id="z_d" value="${k}"></label><div style="align-self:end"><button class="b g s" onclick="zEdit=!zEdit;go('mz')">Araç listesi</button> <button class="b g s" onclick="window.print()">Yazdır / PDF</button> <button class="b s" onclick="pdfRun('day',curZDay,'m','i',zMake)">PDF indir</button> <button class="b s" onclick="pdfRun('day',curZDay,'m','g',zMake,'Mazot raporu')">PDF paylaş</button></div></div></div>${ed}
 <div class="kpis"><div class="kpi"><small>${ayAd(ym)} toplam</small><b>${nf(M.T)} L</b></div><div class="kpi"><small>Dolum sayısı</small><b>${M.N}</b></div><div class="kpi"><small>Ton başına (kantar)</small><b>${tl?nf(tl,2)+' L/t':'–'}</b></div><div class="kpi"><small>Ton başına (giren)</small><b>${tg?nf(tg,2)+' L/t':'–'}</b></div></div>
 <div class="card noprint"><h3>Mazot girişi – ${k.slice(8)}.${k.slice(5,7)}.${k.slice(0,4)}</h3>${U.length?ent:'<p>Önce "Araç listesi"nden araç ekle.</p>'}<p class="mut">Litre ve sayaç (saat/km) yaz; aynı gün ikinci dolum için alttaki boş satırı kullan. Tüketim, bir önceki dolumdan beri geçen saat/km'ye göre hesaplanır. Aracın kendi ortalamasının 1,5 katından fazla ya da yarısından az çıkan dolumlar ⚠ ile işaretlenir.</p></div>
 <div class="card"><h3>${ayAd(ym)} – araç bazında</h3><div class="scroll"><table><tr><th>Araç</th><th>Dolum</th><th>Litre</th><th>Çalışma</th><th>Ortalama</th><th>⚠</th></tr>${sum||'<tr><td colspan="6">Bu ay kayıt yok</td></tr>'}<tr style="font-weight:700;border-top:2px solid #1d2430"><td>Toplam</td><td>${M.N}</td><td>${nf(M.T)}</td><td colspan="3"></td></tr></table></div></div>
@@ -362,10 +386,10 @@ app.querySelectorAll('[data-zs]').forEach(i=>i.onchange=()=>{U[+i.dataset.zs].un
 function mazotCanvas(ym){const U=D.set.mz||[],M=zMonth(ym),s=mstat(ym),AV={};U.forEach(u=>AV[u.id]=zAvg(u));
 const G=MZG.map(g=>[g,U.filter(u=>(MZG.includes(u.grp)?u.grp:'Diğer')===g&&M.r[u.id].n)]).filter(x=>x[1].length);
 const fl=[];U.forEach(u=>M.r[u.id].fl.forEach(f=>fl.push([f.k,u,f])));fl.sort((a,b)=>a[0]<b[0]?-1:1);
-const ks=Object.keys(D.mazot||{}).filter(k=>k.startsWith(ym)).sort(),rng=ks.length?ks[0].slice(8)+'.'+ks[0].slice(5,7)+' – '+ks[ks.length-1].slice(8)+'.'+ks[ks.length-1].slice(5,7):'';
+const ks=Object.keys(D.mazot||{}).filter(k=>RG?(k>=RG.a&&k<=RG.b):k.startsWith(ym)).sort(),rng=ks.length?ks[0].slice(8)+'.'+ks[0].slice(5,7)+' – '+ks[ks.length-1].slice(8)+'.'+ks[ks.length-1].slice(5,7):'';
 const pages=[];const W=1754,H=1240;let cv,c,y;
 const F=(sz,b)=>c.font=(b?'bold ':'')+sz+'px Arial, sans-serif',T=(t,x,yy,al,col)=>{c.textAlign=al||'left';c.fillStyle=col||'#1d2430';c.fillText(t,x,yy);c.textAlign='left'};
-const newPage=(sub)=>{cv=document.createElement('canvas');cv.width=W;cv.height=H;c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle='#1d2430';c.fillRect(0,0,W,64);F(28,1);T('AYTAŞ – Mazot Raporu',60,42,0,'#fff');T(ayAd(ym)+(rng?'  ('+rng+')':''),W-60,42,'right','#fff');pages.push(cv);F(18);T('Üretim Takip – '+new Date().toLocaleString('tr-TR')+(sub?'  ·  '+sub:''),60,H-30,0,'#6b7280')};
+const newPage=(sub)=>{cv=document.createElement('canvas');cv.width=W;cv.height=H;c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle='#1d2430';c.fillRect(0,0,W,64);F(28,1);T('AYTAŞ – Mazot Raporu',60,42,0,'#fff');T(RG?rgLbl():ayAd(ym)+(rng?'  ('+rng+')':''),W-60,42,'right','#fff');pages.push(cv);F(18);T('Üretim Takip – '+new Date().toLocaleString('tr-TR')+(sub?'  ·  '+sub:''),60,H-30,0,'#6b7280')};
 newPage();
 const tl=s.cik?M.T/s.cik:0,tg=s.giren?M.T/s.giren:0,kp=[['Toplam mazot',nf(M.T)+' L'],['Dolum sayısı',String(M.N)],['Ton başına (kantar)',tl?nf(tl,2)+' L/t':'–'],['Ton başına (giren)',tg?nf(tg,2)+' L/t':'–'],['Sapan dolum',String(fl.length)]];
 kp.forEach((k,i)=>{const x=60+i*330;c.fillStyle='#fff7ed';c.fillRect(x,90,310,80);c.strokeStyle='#fed7aa';c.strokeRect(x,90,310,80);F(18);T(k[0],x+16,120,0,'#6b7280');F(30,1);T(k[1],x+16,158)});
@@ -387,6 +411,7 @@ let nm=u.name;while(c.measureText(nm).width>285)nm=nm.slice(0,-1);
 [d.slice(8)+'.'+d.slice(5,7),nm,nf(f.l),nf(f.d)+' '+zSU(u),nf(r,1)+(up?' ▲':' ▼'),nf(AV[u.id]*zMul(u),1)].forEach((v,i)=>T(v,c2[i][1],y2,c2[i][2]?'right':'left',i===4?'#c62828':'#1d2430'));y2+=24});
 c=pages[0].getContext('2d');F(15);T('▲ yüksek: verilen mazot çalışmaya göre fazla  ·  ▼ düşük: arada yazılmamış dolum ya da yanlış sayaç  ·  Ort.: aracın kendi ortalaması (L/sa, kamyonda L/100 km)',L,H-62,0,'#6b7280');
 return pages}
+const zMake=x=>{RG=x;return cvPdf(mazotCanvas(x.a.slice(0,7)),'Mazot_'+tag(x)+'.pdf')};
 function zAdd(){D.set.mz=D.set.mz||[];D.set.mz.push({id:'z'+Date.now().toString(36),name:'Yeni araç',grp:'Diğer',unit:'saat'});save();go('mz')}
 function zMove(i,d){const a=D.set.mz,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();const y=window.scrollY;go('mz');window.scrollTo(0,y)}
 async function zDel(i){const u=D.set.mz[i];if(!await ask('<b>'+esc(u.name)+'</b> listeden silinsin mi? Eski mazot kayıtları raporda görünmez olur.','Sil'))return;D.set.mz.splice(i,1);save();go('mz')}
@@ -394,9 +419,9 @@ async function zDel(i){const u=D.set.mz[i];if(!await ask('<b>'+esc(u.name)+'</b>
 // ---------- MESAİ ----------
 let curMDay=today();
 const isPaz=k=>new Date(k+'T12:00').getDay()===0,GUNK=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
-function notList(ym,k){const out=[];Object.keys(D.mesNot).concat(Object.keys(D.mesKN)).filter((x,i,a)=>a.indexOf(x)===i&&x.startsWith(ym)&&x<=k).sort().forEach(x=>{if(D.mesNot[x])out.push([x,'',D.mesNot[x]]);const kn=D.mesKN[x]||{};D.set.pers.forEach(p=>{if(kn[p.id])out.push([x,p.name,kn[p.id]])})});return out}
+function notList(ym,k,from){const out=[];Object.keys(D.mesNot).concat(Object.keys(D.mesKN)).filter((x,i,a)=>a.indexOf(x)===i&&x.startsWith(ym)&&x<=k&&(!from||x>=from)).sort().forEach(x=>{if(D.mesNot[x])out.push([x,'',D.mesNot[x]]);const kn=D.mesKN[x]||{};D.set.pers.forEach(p=>{if(kn[p.id])out.push([x,p.name,kn[p.id]])})});return out}
 const isTatil=k=>isPaz(k)||!!D.tatil[k];
-function mesStat(ym,upto){const P=D.set.pers,ds=Object.keys(D.mesai).filter(k=>k.startsWith(ym)&&k<=upto).sort(),t={};
+function mesStat(ym,upto,from){const P=D.set.pers,ds=Object.keys(D.mesai).filter(k=>k.startsWith(ym)&&k<=upto&&(!from||k>=from)).sort(),t={};
 P.forEach(p=>t[p.id]={n:0,t:0,g:0});ds.forEach(k=>{const m=D.mesai[k],tt=isTatil(k);P.forEach(p=>{const v=m[p.id];if(v==null)return;if(tt)t[p.id].t+=v;else t[p.id].n+=v;if(v>0)t[p.id].g++})});
 let N=0,TT=0;P.forEach(p=>{N+=t[p.id].n;TT+=t[p.id].t});return{ds,t,N,TT}}
 V.mes=()=>{const P=D.set.pers,k=curMDay,m=D.mesai[k]||{},pk=Object.keys(D.mesai).filter(x=>x<k).sort().pop(),ym=k.slice(0,7),st=mesStat(ym,k);
@@ -426,29 +451,29 @@ if($('#ms_cp'))$('#ms_cp').onclick=()=>{const o=D.mesai[pk];app.querySelectorAll
 $('#ms_save').onclick=()=>{const o={};app.querySelectorAll('[data-ms]').forEach(i=>{const v=val(i.value);if(v!=null)o[i.dataset.ms]=v});D.mesai[k]=o;const nt=$('#ms_not').value.trim();if(nt)D.mesNot[k]=nt;else delete D.mesNot[k];const kn={};app.querySelectorAll('[data-kn]').forEach(i=>{const v=i.value.trim();if(v)kn[i.dataset.kn]=v});if(Object.keys(kn).length)D.mesKN[k]=kn;else delete D.mesKN[k];if($('#ms_t')){if($('#ms_t').checked)D.tatil[k]=1;else delete D.tatil[k]}save();go('mes');$('#ms_ok').textContent=' Kaydedildi ✓'};
 if($('#ms_del'))$('#ms_del').onclick=async()=>{if(await ask(k.split('-').reverse().join('.')+' mesai kaydı silinsin mi?','Sil')){delete D.mesai[k];delete D.mesNot[k];delete D.mesKN[k];save();go('mes')}};
 const fn='Mesai_'+ym+'_'+k.slice(8)+'.pdf';
-$('#ms_pdf').onclick=()=>pdfGonder(cvPdf(mesaiCanvas(k),fn),'Mesai Çizelgesi '+ayAd(ym));$('#ms_pdi').onclick=()=>pdfIndir(cvPdf(mesaiCanvas(k),fn));
+const msMake=x=>cvPdf(mesaiPages(x.a,x.b),'Mesai_'+tag(x)+'.pdf');$('#ms_pdf').onclick=()=>pdfRun('day',k,'g','g',msMake,'Mesai Çizelgesi '+ayAd(ym));$('#ms_pdi').onclick=()=>pdfRun('day',k,'g','i',msMake);
 $('#ms_csv').onclick=()=>{const n=+k.slice(8),days=[...Array(n)].map((_,i)=>ym+'-'+p2(i+1)),st2=mesStat(ym,k);
 const rows=[['Sıra','Adı Soyadı','Görevi',...days.map(d=>d.slice(8)+' '+GUNK[new Date(d+'T12:00').getDay()]+(isTatil(d)?' (T)':'')),'Hafta İçi+Cmt','Pazar/Tatil','Toplam']];
 D.set.pers.forEach((p,i)=>{const x=st2.t[p.id];rows.push([i+1,p.name,(p.gorev||'').replace(/;/g,','),...days.map(d=>{const v=(D.mesai[d]||{})[p.id];const kn=(D.mesKN[d]||{})[p.id];return (v==null?'':String(v).replace('.',','))+(kn?' ('+kn.replace(/;/g,',')+')':'')}),x.n,x.t,x.n+x.t].map(String))});
 const nots=notList(ym,k);if(nots.length){rows.push([]);rows.push(['','Mesai açıklamaları']);nots.forEach(([d,n,t])=>rows.push(['',d.split('-').reverse().join('.'),n||'Genel',t.replace(/;/g,',')]))}
 dl('﻿'+rows.map(r=>r.join(';')).join('\r\n'),'Mesai_'+ym+'.csv','text/csv')}};
-function mesaiCanvas(k){const ym=k.slice(0,7),n=+k.slice(8),P=D.set.pers,st=mesStat(ym,k),W=1754,H=1240,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+function mesaiCanvas(k,from){const ym=k.slice(0,7),n=+k.slice(8),d0=from?+from.slice(8):1,nd=n-d0+1,P=D.set.pers,st=mesStat(ym,k,from),W=1754,H=1240,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
 c.fillStyle='#fff';c.fillRect(0,0,W,H);const F=(z,b)=>c.font=(b?'bold ':'')+z+'px Arial, sans-serif';const T=(t,x,y,al,col)=>{c.textAlign=al||'left';c.fillStyle=col||'#1d2430';c.fillText(t,x,y);c.textAlign='left'};
-c.fillStyle='#1d2430';c.fillRect(0,0,W,58);F(26,1);T('AYTAŞ MADENCİLİK – GÜNLÜK MESAİ ÇİZELGESİ',40,38,0,'#fff');T(ayAd(ym)+'  (1 – '+n+')',W-40,38,'right','#fff');
-const L=40;let NL=[];{const ns=notList(ym,k).map(([x,n,t])=>x.slice(8)+'. '+(n?n.split(' ')[0]+' '+(n.split(' ')[1]||'').slice(0,1)+'.: ':'')+t);if(ns.length){F(14);NL=[''];let ln=0;ns.forEach(t=>{const tt=(NL[ln]?'   ·   ':'')+t;if(c.measureText(NL[ln]+tt).width>W-2*L-(ln?20:190)){if(ln>=13){if(!NL[ln].endsWith('…'))NL[ln]+='  …';return}ln++;NL[ln]=t}else NL[ln]+=tt})}}
-const NH=NL.length?NL.length*20+24:0,nameW=250,sumW=78,dw=Math.min(40,(W-2*L-34-nameW-3*sumW)/n),xs=L+34+nameW,top=80,rh=Math.min(34,(H-top-70-NH)/(P.length+3)),fz=Math.max(11,Math.min(16,rh-12));
-for(let d=1;d<=n;d++){const kk=ym+'-'+p2(d);if(isTatil(kk)){c.fillStyle='#fde7d4';c.fillRect(xs+(d-1)*dw,top,dw,rh*(P.length+3))}}
+c.fillStyle='#1d2430';c.fillRect(0,0,W,58);F(26,1);T('AYTAŞ MADENCİLİK – GÜNLÜK MESAİ ÇİZELGESİ',40,38,0,'#fff');T(ayAd(ym)+'  ('+(d0===n?n:d0+' – '+n)+')',W-40,38,'right','#fff');
+const L=40;let NL=[];{const ns=notList(ym,k,from).map(([x,n,t])=>x.slice(8)+'. '+(n?n.split(' ')[0]+' '+(n.split(' ')[1]||'').slice(0,1)+'.: ':'')+t);if(ns.length){F(14);NL=[''];let ln=0;ns.forEach(t=>{const tt=(NL[ln]?'   ·   ':'')+t;if(c.measureText(NL[ln]+tt).width>W-2*L-(ln?20:190)){if(ln>=13){if(!NL[ln].endsWith('…'))NL[ln]+='  …';return}ln++;NL[ln]=t}else NL[ln]+=tt})}}
+const NH=NL.length?NL.length*20+24:0,nameW=250,sumW=78,dw=Math.min(nd<8?90:40,(W-2*L-34-nameW-3*sumW)/nd),xs=L+34+nameW,top=80,rh=Math.min(34,(H-top-70-NH)/(P.length+3)),fz=Math.max(11,Math.min(16,rh-12));
+for(let d=d0;d<=n;d++){const kk=ym+'-'+p2(d);if(isTatil(kk)){c.fillStyle='#fde7d4';c.fillRect(xs+(d-d0)*dw,top,dw,rh*(P.length+3))}}
 F(fz,1);let y=top+rh*0.7;T('#',L,y+rh*0.5);T('Adı Soyadı',L+34,y+rh*0.5);
-for(let d=1;d<=n;d++){const kk=ym+'-'+p2(d),x=xs+(d-1)*dw+dw/2;T(String(d),x,y,'center');F(fz-2);T(GUNK[new Date(kk+'T12:00').getDay()],x,y+rh*0.85,'center','#6b7280');F(fz,1)}
-const sx=xs+n*dw;['H.içi+Cmt','Paz/Tatil','Toplam'].forEach((t,i)=>{F(fz-2,1);T(t,sx+sumW*(i+.5),y+rh*0.5,'center')});
+for(let d=d0;d<=n;d++){const kk=ym+'-'+p2(d),x=xs+(d-d0)*dw+dw/2;T(String(d),x,y,'center');F(fz-2);T(GUNK[new Date(kk+'T12:00').getDay()],x,y+rh*0.85,'center','#6b7280');F(fz,1)}
+const sx=xs+nd*dw;['H.içi+Cmt','Paz/Tatil','Toplam'].forEach((t,i)=>{F(fz-2,1);T(t,sx+sumW*(i+.5),y+rh*0.5,'center')});
 y=top+rh*2;c.fillStyle='#1d2430';c.fillRect(L,y-2,W-2*L,2);
 P.forEach((p,i)=>{const yy=y+rh*(i+1)-rh*0.3;if(i%2){c.fillStyle='rgba(0,0,0,.035)';c.fillRect(L,y+rh*i,W-2*L,rh)}F(fz);T(String(i+1),L,yy,0,'#6b7280');let nm=p.name;while(c.measureText(nm).width>nameW-8)nm=nm.slice(0,-1);T(nm,L+34,yy);
-for(let d=1;d<=n;d++){const v=(D.mesai[ym+'-'+p2(d)]||{})[p.id];if((D.mesKN[ym+'-'+p2(d)]||{})[p.id]){c.fillStyle='#c2410c';c.beginPath();c.arc(xs+d*dw-6,yy-fz*0.75,3.5,0,7);c.fill()}if(v==null)continue;T(v?nf(v,v%1?1:0):'0',xs+(d-1)*dw+dw/2,yy,'center',v?'#1d2430':'#b0b6bf')}
+for(let d=d0;d<=n;d++){const v=(D.mesai[ym+'-'+p2(d)]||{})[p.id];if((D.mesKN[ym+'-'+p2(d)]||{})[p.id]){c.fillStyle='#c2410c';c.beginPath();c.arc(xs+(d-d0+1)*dw-6,yy-fz*0.75,3.5,0,7);c.fill()}if(v==null)continue;T(v?nf(v,v%1?1:0):'0',xs+(d-d0)*dw+dw/2,yy,'center',v?'#1d2430':'#b0b6bf')}
 const x=st.t[p.id];F(fz,1);[x.n,x.t,x.n+x.t].forEach((v,j)=>T(nf(v,v%1?1:0),sx+sumW*(j+.5),yy,'center'))});
 y+=rh*P.length;c.fillStyle='#1d2430';c.fillRect(L,y,W-2*L,2);const yy=y+rh*0.7;F(fz,1);T('GÜNLÜK TOPLAM',L+34,yy);
-for(let d=1;d<=n;d++){const m=D.mesai[ym+'-'+p2(d)];if(!m)continue;let t=0;P.forEach(p=>t+=m[p.id]||0);T(nf(t),xs+(d-1)*dw+dw/2,yy,'center')}
+for(let d=d0;d<=n;d++){const m=D.mesai[ym+'-'+p2(d)];if(!m)continue;let t=0;P.forEach(p=>t+=m[p.id]||0);T(nf(t),xs+(d-d0)*dw+dw/2,yy,'center')}
 [st.N,st.TT,st.N+st.TT].forEach((v,j)=>T(nf(v),sx+sumW*(j+.5),yy,'center'));
-c.strokeStyle='#d1d5db';c.lineWidth=1;for(let d=0;d<=n;d++){c.beginPath();c.moveTo(xs+d*dw,top);c.lineTo(xs+d*dw,y+rh);c.stroke()}for(let j=0;j<=3;j++){c.beginPath();c.moveTo(sx+j*sumW,top);c.lineTo(sx+j*sumW,y+rh);c.stroke()}
+c.strokeStyle='#d1d5db';c.lineWidth=1;for(let d=0;d<=nd;d++){c.beginPath();c.moveTo(xs+d*dw,top);c.lineTo(xs+d*dw,y+rh);c.stroke()}for(let j=0;j<=3;j++){c.beginPath();c.moveTo(sx+j*sumW,top);c.lineTo(sx+j*sumW,y+rh);c.stroke()}
 if(NL.length){const y0=H-52-NL.length*20;F(14,1);T('● Mesai açıklamaları:',L,y0,0,'#c2410c');F(14);NL.forEach((t,i)=>T(t,i?L:L+170,y0+i*20));F(16)}F(16);
 T('Turuncu sütunlar: Pazar / resmi tatil.   Üretim Takip – '+new Date().toLocaleString('tr-TR'),L,H-28,0,'#6b7280');return cv}
 
@@ -473,7 +498,7 @@ if($('#m_copy'))$('#m_copy').onclick=()=>{m.costs={...(D.months[prev].costs||{})
 bars($('#cv'),D.set.costs.map((c,i)=>i+1),D.set.costs.map(c=>cs[c.id]||0),'#1f6feb')};
 
 // ---------- KARŞILAŞTIR ----------
-V.kar=()=>{const ms=allMonths(),st=ms.map(mstat);
+V.kar=()=>{const ms=allMonths().filter(m=>!RGM||(m>=RGM.a&&m<=RGM.b)),st=ms.map(mstat);
 app.innerHTML=`<div class="card"><h3>Aylar</h3><div class="scroll"><table><tr><th>Ay</th><th>Sefer</th><th>Giren (t)</th><th>Net (t)</th><th>Bypass %</th><th>Maliyet (TL)</th><th>Bypasslı TL/t</th><th>Bypassız TL/t</th></tr>
 ${ms.map((m,i)=>{const s=st[i];return `<tr onclick="curMonth='${m}';go('mal')" style="cursor:pointer"><td>${ayAd(m)}</td><td>${nf(s.sefer)}</td><td>${nf(s.giren)}</td><td>${nf(s.net)}</td><td>${nf(s.giren?s.byp/s.giren*100:0,1)}</td><td>${nf(s.cost)}</td><td>${nf(s.giren?s.cost/s.giren:0,2)}</td><td>${nf(s.net>0?s.cost/s.net:0,2)}</td></tr>`}).join('')||'<tr><td colspan="8">Kayıt yok</td></tr>'}</table></div></div>
 <div class="card"><h3>Bypassız birim maliyet (TL/ton)</h3><canvas id="cv1"></canvas></div><div class="card"><h3>Giren tonaj</h3><canvas id="cv2"></canvas></div>
